@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Test de Selección de Día</title>
+  <style>
+    table {
+      border-collapse: collapse;
+    }
+
+    td.day {
+      border: 1px solid #ccc;
+      width: 40px;
+      height: 40px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .day-content {
+      display: block;
+      padding: 5px;
+    }
+
+    .day-content.seleccionado {
+      background-color: green !important;
+      color: white !important;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<h3>Simulación de calendario</h3>
+<table id="calendario-anual-semanal">
+  <tr>
+    <td class="week-number">37</td>
+    <td class="day"><div class="day-content">1</div></td>
+    <td class="day"><div class="day-content">2</div></td>
+    <td class="day"><div class="day-content">3</div></td>
+    <td class="day"><div class="day-content">4</div></td>
+    <td class="day"><div class="day-content">5</div></td>
+    <td class="day"><div class="day-content">6</div></td>
+    <td class="day"><div class="day-content">7</div></td>
+  </tr>
+</table>
+
+<script>
+  const calendarioContainer = document.querySelector('#calendario-anual-semanal');
+
+  calendarioContainer.addEventListener('click', function (e) {
+    const target = e.target;
+
+    if (target.classList.contains('day-content')) {
+      // Quitar selección anterior
+      calendarioContainer.querySelectorAll('.day-content.seleccionado')
+        .forEach(el => el.classList.remove('seleccionado'));
+
+      // Marcar seleccionado actual
+      target.classList.add('seleccionado');
+    }
+  });
+</script>
+
+</body>
+</html>

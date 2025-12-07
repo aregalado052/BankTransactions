@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Calendario de Reservas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-6">
+
+  <div class="max-w-full mx-auto">
+    <h1 class="text-2xl font-bold mb-4">Calendario Semanal por Pista</h1>
+
+    <div class="flex flex-wrap gap-2 items-center mb-4">
+      <button onclick="cambiarSemana(-1)" class="bg-gray-200 px-3 py-1 rounded hover:bg-gray-300">« Semana anterior</button>
+      <button onclick="irAlaSemanaActual()" class="bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600">Hoy</button>
+      <button onclick="cambiarSemana(1)" class="bg-gray-200 px-3 py-1 rounded hover:bg-gray-300">Semana siguiente »</button>
+
+      <label class="ml-auto flex items-center gap-2 text-sm">
+        Ir a semana:
+        <input type="date" id="datePicker" class="border rounded px-2 py-1 text-sm" onchange="irASemanaDeFecha(this.value)">
+      </label>
+    </div>
+
+    <div class="overflow-x-auto w-full">
+      <table class="min-w-[1000px] border-collapse border text-xs bg-white rounded-xl">
+        <thead id="calendar-header" class="bg-gray-200 text-center">
+          <tr>
+            <th class="p-2 border w-[75px]">Hora</th>
+          </tr>
+        </thead>
+        <tbody id="calendar-body" class="text-center"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const zona = "Europe/Madrid";
+    const dias = 7;
+    const intervalo = 90;
+    const horaInicio = 8 * 60;
+    const horaFin = 22 * 60;
+
+    let baseDate = new Date();
+    let mostrarDesdeHoy = true;
+
+    function formatoFechaYYYYMMDD(date) {
+      const d = new Date(date.getTime());
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      return d.toISOString().split("T")[0];
+    }
+
+    function obtenerInicioLunes(date) {
+      const d = new Date(date);
+      const day = d.getDay();
+      const diff = (day + 6) % 7; // lunes=0, domingo=6
+      d.setDate(d.getDate() - diff);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+
+    function generarCalendario() {
+      const header = document.getElementById("calendar-header").querySelector("tr");
+      const body = document.getElementById("calendar-body");
+      header.innerHTML = '<th class="p-2 border w-[75px]">Hora</th>';
+      body.innerHTML = "";
+
+      const fechas = [];
+      const formatter = new Intl.DateTimeFormat("es-ES", {
+        weekday: "short",
+        day: "2-digit",
+        month: "2-digit"
+      });
+
+      let startDate = new Date(baseDate);
+
+      for (let i = 0; i < dias; i++) {
+        const fecha = new Date(startDate);
+        fecha.setDate(startDate.getDate() + i);
+        const fechaStr = formatoFechaYYYYMMDD(fecha);
+        fechas.push(fechaStr);
+
+        const th = document.createElement("th");
+        th.className = "p-2 border w-[150px]";
+        th.textContent = formatter.format(fecha);
+        header.appendChild(th);
+      }
+
+      const reservas = [
+        { fecha: fechas[0], hora: "08:00", pista: 2, estado: "reservado" },
+        { fecha: fechas[1], hora: "09:30", pista: 4, estado: "confirmado" },
+        { fecha: fechas[2], hora: "11:00", pista: 1, estado: "disponible" }
+      ];
+
+      for (let mins = horaInicio; mins < horaFin; mins += intervalo) {
+        const fila = document.createElement("tr");
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        const horaStr = `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
+
+        const tdHora = document.createElement("td");
+        tdHora.className = "border p-2 font-medium bg-gray-50 w-[75px]";
+        tdHora.textContent = horaStr;
+        fila.appendChild(tdHora);
+
+        fechas.forEach(fechaStr => {
+          const td = document.createElement("td");
+          td.className = "border p-1";
+
+          const wrapper = document.createElement("div");
+          wrapper.className = "flex gap-1 flex-wrap justify-center text-[10px]";
+
+          const ahora = new Date();
+          const hoyStr = formatoFechaYYYYMMDD(ahora);
+          const esHoy = fechaStr === hoyStr;
+
+          const horaFranja = new Date(`${fechaStr}T${horaStr}:00`);
+          const finFranja = new Date(horaFranja);
+          finFranja.setMinutes(finFranja.getMinutes() + intervalo);
+
+          const esPasado = esHoy && ahora > finFranja;
+
+          for (let pista = 1; pista <= 5; pista++) {
+            const bloque = document.createElement("div");
+            bloque.className = "text-center w-[60px] px-1 py-0.5 rounded";
+
+            if (esPasado) {
+              bloque.classList.add("bg-gray-100", "text-gray-400");
+              bloque.textContent = `P${pista}\n—`;
+            } else {
+              const reserva = reservas.find(
+                r => r.fecha === fechaStr && r.hora === horaStr && r.pista === pista
+              );
+
+              let color = "bg-green-400";
+              let estado = "Disponible";
+
+              if (reserva) {
+                if (reserva.estado === "reservado") {
+                  color = "bg-red-400";
+                  estado = "Reservado";
+                } else if (reserva.estado === "confirmado") {
+                  color = "bg-blue-400";
+                  estado = "Confirmado";
+                }
+              }
+
+              bloque.classList.add(color, "text-white");
+              bloque.innerHTML = `P${pista}<br>${estado}`;
+            }
+
+            wrapper.appendChild(bloque);
+          }
+
+          td.appendChild(wrapper);
+          fila.appendChild(td);
+        });
+
+        body.appendChild(fila);
+      }
+    }
+
+    function cambiarSemana(offset) {
+      mostrarDesdeHoy = false;
+      baseDate.setDate(baseDate.getDate() + offset * 7);
+      baseDate = obtenerInicioLunes(baseDate);
+      generarCalendario();
+    }
+
+    function irAlaSemanaActual() {
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      mostrarDesdeHoy = true;
+      baseDate = new Date(hoy);
+      generarCalendario();
+    }
+
+    function irASemanaDeFecha(fechaISO) {
+      if (!fechaISO) return;
+      mostrarDesdeHoy = false;
+      baseDate = obtenerInicioLunes(new Date(`${fechaISO}T00:00:00`));
+      generarCalendario();
+    }
+
+    // Inicializar
+    irAlaSemanaActual();
+  </script>
+
+</body>
+</html>

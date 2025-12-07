@@ -1,0 +1,1206 @@
+{% extends "base.html" %}
+
+
+
+{% block content %}
+<!-- FullCalendar CSS -->
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet" />
+
+<!-- FullCalendar Core JS -->
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+
+<!-- ✅ Locales para FullCalendar -->
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/locales-all.global.min.js"></script>
+
+<!-- js-year-calendar CSS (solo si lo usas) -->
+<link href="https://cdn.jsdelivr.net/npm/js-year-calendar@latest/dist/js-year-calendar.min.css" rel="stylesheet" />
+
+<!-- js-year-calendar JS -->
+<script src="https://cdn.jsdelivr.net/npm/js-year-calendar@latest/dist/js-year-calendar.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/js-year-calendar@latest/locales/js-year-calendar.es.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-year-calendar@latest/locales/js-year-calendar.fr.js"></script>
+
+
+
+
+<!-- Tus propios estilos -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/calendario.css') }}">
+
+<style>
+  /* Tamaños más compactos */
+  #calendario-anual-semanal .month-container {
+    padding: 0.10rem;
+  }
+
+  #calendario-anual-semanal .month-name {
+    font-size: 0.85rem;
+  }
+
+  #calendario-anual-semanal .day {
+    padding: 0.8px !important;
+    height: 1.0rem !important;
+  }
+
+  
+
+  /* Contenedor general del calendario */
+  #calendario-anual-semanal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    gap: 20px;
+    padding: 20px;
+    box-sizing: border-box;
+    background-color: #ffffff;
+  }
+
+  /* Cada mes del calendario */
+  #calendario-anual-semanal .month-container {
+    width: 220px;
+    min-height: 220px;
+    box-sizing: border-box;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 5px;
+    background-color: #fdfdfd;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s;
+  }
+
+  /* Efecto al pasar el mouse sobre un mes */
+  #calendario-anual-semanal .month-container:hover {
+    transform: scale(1.02);
+    border-color: #007bff;
+  }
+
+  /* Asegurar que los días estén bien alineados */
+  #calendario-anual-semanal .day {
+    font-size: 0.70rem;
+    padding: 5px;
+    text-align: center;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  #calendario-anual-semanal .day.disabled {
+    color: #ccc;
+    cursor: default;
+  }
+
+  #calendario-anual-semanal .day.selected {
+    background-color: #007bff;
+    color: #fff;
+  }
+
+  /* Título opcional */
+  #titulo-horario {
+    font-size: 1.5rem;
+    font-weight: bold;
+    text-align: center;
+    margin-top: 20px;
+    margin-bottom: 10px;
+  }
+
+
+  .day-content.seleccionado {
+    background-color: green !important;
+    color: white !important;
+    border-radius: 4px;
+  }
+
+
+  .day.asignado {
+    background-color: red !important;
+    color: white !important;
+    border-radius: 4px;
+  }
+    
+</style>
+
+
+
+
+
+
+
+
+
+<div class="max-w-6xl mx-auto p-6">
+  <input type="hidden" name="pid" value="{{ pid }}">
+  <input type="hidden" name="project_name" value="{{ project_name }}">
+  <input type="hidden" name="horarios" value="{{ horarios }}">
+  <input type="hidden" name="asignaciones_mensuales" value="{{ asignaciones_mensuales }}">
+  <input type="hidden" name="meses_asignados" value="{{ meses_asignados }}">
+  <input type="hidden" name="asignaciones_dias_semana" value="{{ asignaciones_dias_semana }}">
+  <input type="hidden" name="dias_asignados" value="{{ dias_asignados }}">
+  <input type="hidden" name="dias_year_asignados" value="{{ dias_year_asignados }}">
+  <input type="hidden" name="asignaciones_dias_year" value="{{ asignaciones_dias_year}}">
+
+
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+  <div class="mt-2 space-y-2">
+      {% for category, message in messages %}
+        <div class="flash-message p-4 rounded text-white transition-opacity duration-500
+                    {% if category == 'success' %}bg-green-500
+                    {% elif category == 'error' %}bg-red-500
+                    {% elif category == 'warning' %}bg-yellow-500
+                    {% elif category == 'info' %}bg-blue-500
+                    {% else %}bg-gray-500{% endif %}">
+          {{ message }}
+        </div>
+      {% endfor %}
+  </div>
+    {% endif %}
+  {% endwith %}
+</div>
+
+
+  <!-- 🧩 Dividir en dos columnas -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+  <div class="lg:col-span-1 bg-blue-50 border border-blue-200 rounded-xl shadow-md p-6">
+
+
+    <div class="flex items-center mb-4">
+      <svg class="w-6 h-6 text-blue-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <h1 class="text-3xl font-bold text-blue-700">{{ _('Asignación de Horarios Club:') }} {{ project_name }}</h1>
+    </div>
+
+    <p class="text-gray-600 mb-6">{{ _('Aquí puedes asignar los horarios de tu club.') }}</p>
+
+    <h2 id="titulo-horario" class="text-2xl font-bold mb-4"></h2>
+
+
+    <div id="asignar_horario" class="max-w-xl mx-auto bg-white p-6 rounded-xl shadow space-y-6">
+
+      <!-- Título -->
+      <h2 class="text-2xl font-semibold text-blue-700">{{ _('Asignar Horario') }}</h2>
+
+      <!-- Selector de horario disponible -->
+
+      <div>
+        <label for="horario_id" class="block text-sm font-medium text-gray-700 mb-1">{{ _('Selecciona un horario disponible:') }}</label>
+        <select id="horario_id" name="horario_id" required class="w-full border-gray-300 rounded-md shadow-sm">
+          {% for horario in horarios %}
+            <option value="{{ horario.id_horario }}" {% if horario.id_horario == horario_seleccionado_id %}selected{% endif %}>
+          {{ horario.nombre }}
+        </option>
+          {% endfor %}
+
+        </select>
+      </div>
+
+
+      <!-- Opciones de asignación -->
+      <fieldset id="opciones_asignacion" class="space-y-3">
+       <legend class="text-sm font-medium text-gray-700 mb-2">{{ _('Asignar a:') }}</legend>
+
+        <div>
+          <input id="por_mes" name="asignacion_tipo" type="radio" value="mes"
+                class="h-4 w-4 text-blue-600 focus:ring-blue-500" required>
+          <label for="por_mes" class="ml-2 text-sm text-gray-700">{{ _('Meses') }}</label>
+        </div>
+
+        <div>
+          <input id="por_dia_semana" name="asignacion_tipo" type="radio" value="dia_semana"
+                class="h-4 w-4 text-blue-600 focus:ring-blue-500">
+          <label for="por_dia_semana" class="ml-2 text-sm text-gray-700">{{ _('Días de la semana') }}</label>
+        </div>
+
+        <div>
+          <input id="por_dia_anio" name="asignacion_tipo" type="radio" value="dia_anio"
+                class="h-4 w-4 text-blue-600 focus:ring-blue-500">
+          <label for="por_dia_anio" class="ml-2 text-sm text-gray-700">{{ _('Días del año') }}</label>
+        </div>
+      </fieldset>
+
+      <!-- Botón -->
+      <div class="pt-4 flex space-x-4">
+        <!-- Botón Guardar -->
+        <button id="guardar-asignacion" class="flex-1 bg-blue-600 text-white font-semibold py-2 rounded hover:bg-blue-700">
+          {{ _('Guardar Asignación') }}
+        </button>
+
+        <!-- Botón Salir -->
+        <a href="#" id="btn-salir"
+          class="flex-1 bg-red-600 text-white py-2 rounded hover:bg-red-700 flex items-center justify-center">
+          {{ _('Salir') }}
+        </a>
+      </div>
+
+     
+    </div>
+
+    
+
+
+
+
+
+
+
+      
+  </div>
+  <!-- Contenedor del calendario -->
+  <!-- Contenedor del calendario -->
+  <div class="lg:col-span-2">
+
+            <!-- PRIMERA VENTANA: Formulario de asignación por mes -->
+    <div id="meses-container" class="bg-white rounded-xl shadow-md p-6 space-y-4 hidden">
+     <h2 class="text-lg font-semibold text-gray-800">{{ _('Asignación por Mes') }}</h2>
+      <form method="POST" action="{{ url_for('editar_asignacion_mensual') }}">
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+          {% set nombres_meses = [
+            _('Enero'), _('Febrero'), _('Marzo'), _('Abril'), _('Mayo'), _('Junio'),
+            _('Julio'), _('Agosto'), _('Septiembre'), _('Octubre'), _('Noviembre'), _('Diciembre')
+          ] %}
+
+          {% for mes_nombre in nombres_meses %}
+            {% set mes_index = loop.index %}  {# Enero = 1, Febrero = 2, etc. #}
+            <label class="inline-flex items-center space-x-2">
+              <input
+                type="checkbox"
+                class="mes-checkbox rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                name="meses"
+                value="{{ mes_nombre.lower() }}"
+                data-mes="{{ mes_index }}"
+                {% if mes_index in meses_asignados %}data-asignado="1"{% endif %}>
+              <span class="text-sm text-gray-700">{{ mes_nombre }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </form>
+
+      <div class="pt-4 border-t">
+        <p class="text-sm font-medium text-gray-800 mb-2">{{ _('Aplicar esta asignación para:') }}</p>
+        <div class="space-y-2">
+          <label class="inline-flex items-center space-x-2">
+            <input type="radio" name="anio_aplicacion" value="actual" required checked
+                  class="text-blue-600 focus:ring-blue-500">
+            <span class="text-sm text-gray-700">{{ _('Solo para el año en curso') }}</span>
+          </label>
+          <label class="inline-flex items-center space-x-2">
+            <input type="radio" name="anio_aplicacion" value="todos"
+                  class="text-blue-600 focus:ring-blue-500">
+            <span class="text-sm text-gray-700">{{ _('Para todos los años') }}</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- SEGUNDA VENTANA: Mostrar meses ya asignados en la base de datos -->
+      <div id="info-meses-asignados" class="bg-white rounded-xl shadow-md p-6 space-y-4 mt-6">
+        <h2 class="text-lg font-semibold text-gray-800">{{ _('Meses ya asignados') }}</h2>
+
+        {% set nombres_meses = [
+          _('Enero'), _('Febrero'), _('Marzo'), _('Abril'), _('Mayo'), _('Junio'),
+          _('Julio'), _('Agosto'), _('Septiembre'), _('Octubre'), _('Noviembre'), _('Diciembre')
+        ] %}
+
+        {% if asignaciones_mensuales %}
+          <table class="min-w-full text-sm text-left text-gray-700">
+            <thead class="bg-gray-100 font-semibold">
+              <tr>
+                <th class="px-4 py-2">{{ _('Mes') }}</th>
+                <th class="px-4 py-2">{{ _('Año') }}</th>
+                <th class="px-4 py-2">{{ _('Horario') }}</th>
+                <th class="px-4 py-2">{{ _('Acciones') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for asignacion, nombre_horario in asignaciones_mensuales %}
+              <tr class="border-t">
+                <td class="px-4 py-2">{{ nombres_meses[asignacion.mes - 1] }}</td>
+                <td class="px-4 py-2">{{ asignacion.anio or _('Todos los años') }}</td>
+                <td class="px-4 py-2">{{ nombre_horario or _('Sin horario') }}</td>
+                <td class="px-4 py-2">
+                  <form id="form-eliminar-{{ asignacion.id }}" method="POST" action="{{ url_for('eliminar_asignacion_mes', id=asignacion.id) }}">
+                    <input type="hidden" name="asignacion_id" value="{{ asignacion.id }}">
+                    <button type="submit"
+                            data-id="{{ asignacion.id }}"
+                            class="btn-eliminar bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 text-xs font-medium">
+                       {{ _('Eliminar') }}
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="text-sm text-gray-500">No hay meses asignados aún.</p>
+        {% endif %}
+      </div>
+    </div>
+    
+
+    <div id="dias-semana-container" class="bg-white rounded-xl shadow-md p-6 space-y-4 hidden">    
+      <h2 class="text-lg font-semibold text-gray-800">Asignación por Día de la Semana - Semanas</h2>
+      <form method="POST" action="{{ url_for('editar_asignacion_semanal') }}">
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+          {% set nombres_dias_semana = [
+            _('Lunes'), _('Martes'), _('Miércoles'), _('Jueves'), _('Viernes'), _('Sábado'), _('Domingo')
+          ] %}
+
+          {% for dia_nombre in nombres_dias_semana %}
+            {% set dia_index = loop.index %}  {# Lunes = 1, Martes = 2, etc. #}
+            <label class="inline-flex items-center space-x-2">
+              <input
+                type="checkbox"
+                class="dia-checkbox rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                name="dias"
+                value="{{ dia_nombre.lower() }}"
+                data-dia="{{ dia_index }}"
+                {% if dia_index in dias_asignados %}data-asignado="1"{% endif %}>
+              <span class="text-sm text-gray-700">{{ dia_nombre }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </form>
+<!-- SEGUNDA VENTANA: Mostrar dias ya asignados en la base de datos -->
+      <div id="info-dias-asignados" class="bg-white rounded-xl shadow-md p-6 space-y-4 mt-6">
+       <h2 class="text-lg font-semibold text-gray-800">{{ _('Días ya asignados') }}</h2>
+
+
+        
+        {% set nombres_dias_semana = [
+          _('Lunes'), _('Martes'), _('Miércoles'), _('Jueves'), _('Viernes'), _('Sábado'), _('Domingo')
+        ] %}
+        {% if asignaciones_mensuales %}
+          <table class="min-w-full text-sm text-left text-gray-700">
+            <thead class="bg-gray-100 font-semibold">
+              <tr>
+                <th class="px-4 py-2">{{ _('Día') }}</th>
+                <th class="px-4 py-2">{{ _('Horario') }}</th>
+                <th class="px-4 py-2">{{ _('Acciones') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for asignacion, nombre_horario in asignaciones_dias_semana %}
+              <tr class="border-t">
+                <td class="px-4 py-2">{{ nombres_dias_semana[asignacion.dia_semana - 1] }}</td>
+                <td class="px-4 py-2">{{ nombre_horario or 'Sin horario' }}</td>
+                <td class="px-4 py-2">
+                  <form id="form-eliminar-{{ asignacion.id }}" method="POST" action="{{ url_for('eliminar_asignacion_dias_semana', id=asignacion.id) }}">
+                    <input type="hidden" name="asignacion_id" value="{{ asignacion.id }}">
+                    <button type="submit"
+                            data-id="{{ asignacion.id }}"
+                            class="btn-eliminar bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 text-xs font-medium">
+                      {{ _('Eliminar') }}
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+         <p class="text-sm text-gray-500">{{ _('No hay días asignados aún.') }}</p>
+        {% endif %}
+      </div>
+
+    </div>  
+    <div id="dias-anio-container" class="bg-white rounded-xl shadow-md p-6 space-y-4 hidden">    
+      <h2 class="text-lg font-semibold text-gray-800">{{ _('Asignación por Día del Año') }}</h2>
+        <div class="bg-white rounded-xl shadow p-4">
+          <h2 class="text-xl font-semibold mb-4">{{ _('Horario Anual') }}</h2>    
+          <div id="calendario-anual-semanal" class="max-w-full w-full overflow-x-auto whitespace-nowrap calendar"></div>       
+        </div>
+    </div>
+
+
+  </div>
+    
+
+    
+
+    
+</div>
+
+     
+
+      
+      <!-- 💡 Columna derecha: visualización de franja horaria -->
+        
+    
+  
+    
+    
+  
+  
+
+
+ 
+  
+
+
+  
+{% endblock %}
+
+
+{% block scripts %}
+{{ super() }}
+<script>
+
+
+const mesesAsignados = {{ meses_asignados | tojson | safe }};
+const diasAsignados = {{ dias_asignados | tojson | safe }};
+const diasYearAsignados = {{ dias_year_asignados|tojson| safe }};
+const idioma = "{{ locale }}"; // Obtiene el idioma del contexto
+
+const today = new Date();
+const nextYear = new Date(today);
+nextYear.setFullYear(today.getFullYear() + 1);
+nextYear.setDate(nextYear.getDate() - 1);
+let diasAnioSeleccionados = []
+let tipoAsignacion = localStorage.getItem("tipoAsignacion");
+
+const select = document.getElementById('horario_id');
+const btnGuardar = document.getElementById('guardar-asignacion');
+
+
+
+
+
+// Guardar los meses válidos entre hoy y un año desde hoy
+const validMonths = new Set();
+let temp = new Date(today);
+while (temp <= nextYear) {
+  validMonths.add(temp.getMonth() + '-' + temp.getFullYear());
+  temp.setMonth(temp.getMonth() + 1);
+}
+
+
+
+
+
+
+
+
+
+uid = "{{ uid }}";
+pid = "{{ pid }}";
+
+
+if (uid) localStorage.setItem('uid', uid);
+if (pid) localStorage.setItem('pid', pid);
+
+let estado = localStorage.getItem('estado');
+
+
+  // Mostrar u ocultar el botón "Nuevo Horario" según el estado
+
+
+
+    
+
+
+
+    
+
+    
+document.addEventListener('DOMContentLoaded', function () {
+
+  // Oculta mensajes flash después de 5 segundos
+  document.querySelectorAll('.flash-message').forEach(function (message) {
+    setTimeout(function () {
+      message.classList.add('transition-opacity', 'duration-500', 'opacity-0');
+      setTimeout(() => message.remove(), 500);
+    }, 5000);
+  });
+
+
+  
+  
+
+
+ 
+  // Marcar el radio seleccionado según localStorage
+  const tipoGuardado = localStorage.getItem("tipoAsignacion");
+  if (tipoGuardado) {
+    const radio = document.querySelector(`input[name="asignacion_tipo"][value="${tipoGuardado}"]`);
+    if (radio) {
+      radio.checked = true;
+    }
+  }
+
+  // AHORA que el radio está marcado, puedes leer el valor seleccionado
+  const tipoAsignacion = document.querySelector('input[name="asignacion_tipo"]:checked')?.value;
+    
+
+  if (!select) {
+    console.error("No se encontró el select con id 'horario_id'");
+    return;
+  }
+
+  if (!btnGuardar) {
+    console.error("No se encontró el botón con id 'guardar-asignacion'");
+    return;
+  }
+
+  mostrarContainer();
+
+  document.querySelectorAll('input[name="asignacion_tipo"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+      sel = document.querySelector('input[name="asignacion_tipo"]:checked');
+      if (sel) {
+        let tipoAsignacion = sel.value;
+        localStorage.setItem("tipoAsignacion", tipoAsignacion);
+        mostrarContainer();
+      }
+    });
+  });
+
+        // Solo llamar mostrarContainer si no necesitas hacer debug primero
+     
+
+  // Guardar valor inicial en localStorage
+  localStorage.setItem('horarioSeleccionado', select.value);
+
+  // Actualizar valor al cambiar select
+  select.addEventListener('change', function () {
+    localStorage.setItem('horarioSeleccionado', this.value);
+  });
+ 
+
+  // Listener al botón de guardar
+  btnGuardar.addEventListener("click", function () {
+    const horarioId = localStorage.getItem('horarioSeleccionado') || select.value;
+    const mesesSeleccionados = Array.from(document.querySelectorAll('.mes-checkbox:checked'))
+      .map(cb => parseInt(cb.dataset.mes));
+  
+  });
+
+
+  
+
+
+  document.querySelectorAll('.mes-checkbox').forEach((checkbox) => {
+    const mes = parseInt(checkbox.dataset.mes);
+    if (mesesAsignados.includes(mes)) {
+      checkbox.addEventListener('click', (e) => {
+        e.preventDefault();
+        Swal.fire({
+      
+
+          icon: 'info',
+          title: "{{ _('Error') }}",
+          title: "{{ _('Mes ya asignado') }}", 
+          text: "{{ _('Este mes ya tiene una asignación. Si quieres cambiarlo, primero elimina la asignación existente.') }}",
+          confirmButtonText: "{{ _('Aceptar') }}",
+
+
+
+
+
+        });
+      });
+    }
+  });
+
+  document.querySelectorAll('.dia-checkbox').forEach((checkbox) => {
+    const dia = parseInt(checkbox.dataset.dia);
+    console.log(`Checkbox día: ${dia}, asignado: ${diasAsignados.includes(dia)}`);
+    if (diasAsignados.includes(dia)) {
+      checkbox.addEventListener('click', (e) => {
+        e.preventDefault();
+        Swal.fire({
+          icon: 'info',
+          title: "{{ _('Día ya asignado') }}", 
+          text: "{{ _('Este día de la semaana ya tiene una asignación') }}",
+          confirmButtonText:  "{{ _('Aceptar') }}",
+          confirmButtonColor: '#3085d6'
+        });
+      });
+    }
+  });
+
+     
+
+   
+  
+         
+     
+});
+
+
+
+let calendar; // Variable global para el calendario
+
+
+
+function inicializarCalendarioAnualSemanal() {
+  const calendarioContainer = document.querySelector('#calendario-anual-semanal');
+  if (!calendarioContainer) {
+    console.error("No se encontró el contenedor del calendario anual semanal");
+    return;
+  }
+  
+  calendarioContainer.innerHTML = ''; // 🔁 Limpia el DOM previo del calendario
+
+  // ✅ Aquí va el listener si no se ha agregado antes
+  if (!calendarioContainer.dataset.listenerAttached) {
+    calendarioContainer.addEventListener('click', function (e) {
+      const td = e.target.closest('td.day');
+
+      if (!td) {
+        console.log("❌ No se hizo clic en un td.day");
+        return;
+      }
+
+      if (td.classList.contains('disabled')) {
+        console.log("⛔ Día deshabilitado:", td.innerText);
+        return;
+      }
+
+      const dayContent = td.querySelector('.day-content');
+      if (!dayContent) {
+        console.log("⚠️ td.day sin .day-content");
+        return;
+      }
+
+      console.log("✅ Día habilitado clicado:", dayContent.textContent);
+
+      
+
+      if (dayContent.classList.contains('seleccionado')) {
+        dayContent.classList.remove('seleccionado');
+        console.log("🔄 Día deseleccionado:", dayContent.textContent);
+      } else {
+        dayContent.classList.add('seleccionado');
+        console.log("✅ Día seleccionado:", dayContent.textContent);
+      }
+
+    });
+
+    calendarioContainer.dataset.listenerAttached = 'true';
+  }
+
+
+
+  const today = new Date();
+  const minDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+  // Crear maxDate exacto: hoy + 1 año - 1 día
+  const maxDate = new Date(minDate);
+  maxDate.setFullYear(minDate.getFullYear() + 1);
+  maxDate.setDate(maxDate.getDate() - 1); // Día anterior al mismo día del próximo año
+
+  
+
+  console.log("Contenedor del calendario:", calendarioContainer);
+
+  calendar = new Calendar('#calendario-anual-semanal', {
+  //calendar = new FullCalendar.Calendar(calendarioContainer, {
+    language: idioma,
+    enableRangeSelection: false,
+    style: 'background',
+    weekStart: 1,
+    displayWeekNumber: true,
+    minDate: minDate,
+    maxDate: maxDate,
+    startMonth: today.getMonth(),
+    startYear: today.getFullYear(),
+    yearChanged: function(e) {
+      console.log("🔄 Año cambiado:", e.currentYear);
+    },
+    // Aquí puedes hacer lo que necesites al cambiar de año
+    renderEnd: function (e) {
+
+   
+      if (!e || !e.calendar || !e.calendar.options) {
+        console.log("Objeto e.calendar.options no disponible");
+        return;
+      }
+
+      console.log("Renderizando calendario anual semanal");
+
+      const months = document.querySelectorAll('#calendario-anual-semanal .month-container');
+      months.forEach((monthEl, index) => {
+        const realMonth = index;
+        monthEl.dataset.month = realMonth; // ⬅️ Esto es lo que asegura que funcione
+      });
+
+     
+      const realYear = e.currentYear
+
+      months.forEach((month, monthIndex) => {
+        const tdDays = month.querySelectorAll('td.day');
+        tdDays.forEach(td => {
+          const dayContent = td.querySelector('.day-content');
+          if (!dayContent) return;
+          const dayNumber = parseInt(dayContent.textContent.trim(), 10);
+          if (isNaN(dayNumber)) return;
+
+          const formatted = `${realYear}-${String(monthIndex + 1).padStart(2, '0')}-${String(dayNumber).padStart(2, '0')}`;
+
+          if (diasYearAsignados.includes(formatted)) {
+            dayContent.classList.add('asignado', 'bg-red-500', 'text-white', 'rounded');
+            td.classList.add('asignado-rojo', 'disabled');
+            //td.style.pointerEvents = 'none';
+            td.dataset.fecha = formatted;
+
+            // 2. Agregas el event listener para permitir desasignar
+            td.addEventListener('click', (e) => {
+              const fechaAsignada = e.currentTarget.dataset.fecha;
+              
+              Swal.fire({
+                title: "{{ _('Este día ya está asignado') }}",
+                text: "{{ _('¿Quieres desasignarlo?') }}",
+                showCancelButton: true,
+                confirmButtonText: "{{ _('Sí, desasignar') }}",
+                cancelButtonText: "{{ _('Cancelar') }}"
+              }).then((result) => {
+                if (result.isConfirmed) {
+                  fetch('/eliminar_asignacion_dia_anio', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json'
+                    },
+                    credentials : 'include',
+                    body: JSON.stringify({ fecha: fechaAsignada })
+                  })
+                  .then(res => res.json())
+                  .then((data) => {
+                   
+                    Swal.fire("{{ _('Desasignado') }}", "{{ _('La fecha ha sido desasignada.') }}", 'success').then(() => {
+                      
+                      // 3. Redirecciona a la vista actualizada
+                      window.location.href = "/schedule_assignment";
+                    });
+                  })
+                  .catch(() => {
+                    Swal.fire("{{ _('Error') }}", "{{ _('No se pudo desasignar.') }}", 'error');
+                  });
+                }
+              });
+            });
+
+          }
+          else if (diasAnioSeleccionados.includes(formatted)) {
+            dayContent.classList.add('seleccionado', 'bg-green-500', 'text-white', 'rounded');
+          
+          } 
+
+        });
+
+        // Luego ya puedes calcular si mostrar ese mes
+        const hasValidDay = Array.from(tdDays).some(day => {
+          const dayNumber = parseInt(day.textContent.trim(), 10);
+          if (isNaN(dayNumber)) return false;
+          const date = new Date(realYear, (monthIndex + 1), dayNumber);
+          const isDisabled = day.classList.contains('disabled') && !day.classList.contains('asignado-rojo');
+
+          return !isDisabled && date >= minDate && date <= maxDate;
+        });
+
+        month.style.display = hasValidDay ? '' : 'none';
+      });
+
+
+      
+
+
+
+      // Activar pointer-events
+      document.querySelectorAll('#calendario-anual-semanal td.day:not(.disabled)').forEach(td => {
+        td.style.pointerEvents = 'auto';
+      });
+
+      console.log("✅ pointer-events activado en días habilitados");
+
+      // ✅ Enganchar el click listener dentro de renderEnd
+            // ✅ Enganchar el click listener dentro de renderEnd
+     
+
+      calendarioContainer.querySelectorAll('td.day').forEach(td => {
+        // ✅ Evitar agregar el listener más de una vez
+        if (td.dataset.listenerAsignado === 'true') return;
+
+        td.addEventListener('click', function () {
+          if (td.classList.contains('disabled')) return;
+
+          const dayContent = td.querySelector('.day-content');
+          if (!dayContent) return;
+
+          const monthContainer = td.closest('.month-container');
+          if (!monthContainer || !monthContainer.dataset.month) return;
+
+          const month = parseInt(monthContainer.dataset.month); // 0 = Enero
+          const day = dayContent.textContent.trim();
+          const mes = month + 1;
+
+          if (!day || !mes || !realYear) return;
+
+          const fecha = `${realYear}-${String(mes).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+          if (dayContent.classList.contains('seleccionado')) {
+            dayContent.classList.remove('seleccionado', 'bg-green-500', 'text-white', 'rounded');
+            console.log("🔄 Día deseleccionado:", fecha);
+            const index = diasAnioSeleccionados.indexOf(fecha);
+            if (index !== -1) diasAnioSeleccionados.splice(index, 1);
+          } else {
+            dayContent.classList.add('seleccionado', 'bg-green-500', 'text-white', 'rounded');
+            console.log("✅ Día seleccionado:", fecha);
+            if (!diasAnioSeleccionados.includes(fecha)) {
+              diasAnioSeleccionados.push(fecha);
+            }
+          }
+        });
+
+        // ✅ Marcar que este td ya tiene un listener
+        td.dataset.listenerAsignado = 'true';
+      });
+
+
+    }
+
+
+
+
+  });
+  
+
+ 
+
+}
+
+
+
+
+
+
+    
+function mostrarContainer() {
+  tipoAsignacion = localStorage.getItem("tipoAsignacion");
+  const radio = document.querySelector(`input[name="asignacion_tipo"][value="${tipoAsignacion}"]`);
+
+  const mesesContainer = document.getElementById("meses-container");
+  const diasSemanaContainer = document.getElementById("dias-semana-container");
+  const diasAnioContainer = document.getElementById("dias-anio-container");
+  const btnGuardar = document.getElementById('guardar-asignacion');
+ 
+
+
+  if (radio) {
+    radio.checked = true;
+  }
+
+  // Ocultar todo primero
+  mesesContainer.classList.add("hidden");
+  diasSemanaContainer.classList.add("hidden");
+  diasAnioContainer.classList.add("hidden");
+  btnGuardar.classList.add("hidden"); 
+
+
+  switch (tipoAsignacion) {
+    case "mes":
+      mesesContainer.classList.remove("hidden");
+      btnGuardar.classList.remove("hidden"); 
+      localStorage.setItem("estado", "asignando_mes");
+      estado = "asignando_mes";
+      break;
+
+    case "dia_semana":
+      diasSemanaContainer.classList.remove("hidden");
+      btnGuardar.classList.remove("hidden");
+      localStorage.setItem("estado", "asignando_dia_semana");
+      estado = "asignando_dia_semana";
+      break;
+    case "dia_anio":
+      diasAnioContainer.classList.remove("hidden");
+      btnGuardar.classList.remove("hidden");
+      localStorage.setItem("estado", "asignando_dia_anio");
+      estado = "asignando_dia_anio";
+
+      inicializarCalendarioAnualSemanal();
+      break;
+   
+      
+    default:
+      
+      btnGuardar.classList.add("hidden"); 
+
+      localStorage.removeItem("estado");
+      estado = null;
+  }
+}
+
+  
+document.querySelectorAll('.btn-eliminar').forEach(function (boton) {
+  boton.addEventListener('click', function (event) {
+    event.preventDefault();
+
+    const idAsignacion = this.getAttribute('data-id');
+    const form = document.getElementById(`form-eliminar-${idAsignacion}`);
+    const row = this.closest('tr');
+    const celdas = row.querySelectorAll('td');
+
+    const nombreMes = celdas[0]?.textContent.trim();
+    const nombreHorario = celdas[2]?.textContent.trim();
+    
+
+    Swal.fire({
+      
+      title: "{{ _('Estás seguro?') }}",
+      text: "{{ _('Vas a eliminar la asignación del horario al mes. Esta acción no se puede deshacer.') }}",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: "{{_('Sí, eliminar') }}",
+      cancelButtonText: "{{ _('Cancelar') }}"
+    }).then((result) => {
+      if (result.isConfirmed && form) {
+        form.submit();
+      }
+    });
+  });
+});
+
+
+
+
+
+ 
+
+
+  
+
+
+document.getElementById("guardar-asignacion").addEventListener("click", function () {
+  const horarioId = localStorage.getItem('horarioSeleccionado') || document.getElementById('horario_id').value;
+  let tipoAsignacion = document.querySelector('input[name="asignacion_tipo"]:checked')?.value;
+  const anioAplicacion = document.querySelector('input[name="anio_aplicacion"]:checked')?.value;
+  localStorage.setItem("tipoAsignacion", tipoAsignacion);
+  if (tipoAsignacion === "mes") {
+    // Obtener los meses seleccionados
+    const mesesSeleccionados = Array.from(document.querySelectorAll('.mes-checkbox:checked'))
+      .map(checkbox => parseInt(checkbox.dataset.mes));
+
+    
+
+    if (!horarioId || !anioAplicacion || mesesSeleccionados.length === 0) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Faltan datos',
+        text: 'Debes seleccionar el horario, el año y al menos un mes.'
+      });
+      return;
+    }
+
+    fetch("/editar_asignacion_mensual", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials : 'include',
+      body: JSON.stringify({
+        horario_id: horarioId,
+        meses: mesesSeleccionados,
+        anio_aplicacion: anioAplicacion,
+        
+      })
+    })
+    .then(response => response.json())
+    .then(data => {
+      Swal.fire({
+
+       
+        icon: 'success',
+        title:  "{{ _('Guardado') }}",
+        text: "{{ _('Asignación mensual registrada correctamente.') }}"
+      }).then(() => window.location.href = "/schedule_assignment");
+    })
+    .catch(error => {
+      Swal.fire({
+        icon: 'error',
+        title: "{{ _('Error') }}",
+        text: error.message
+      });
+    });
+
+  } else if (tipoAsignacion === "dia_semana") {
+    // Obtener los días de la semana seleccionados
+    const diasSeleccionados = Array.from(document.querySelectorAll('.dia-checkbox:checked'))
+      .map(checkbox => parseInt(checkbox.dataset.dia));
+
+    
+    
+  
+
+    if (!horarioId || diasSeleccionados.length === 0) {
+      Swal.fire({
+        icon: 'warning',
+        title: "{{ _('Faltan datos') }}",
+        text: "{{ _('Debes seleccionar el horario y al menos un día de la semana.') }}"
+      });
+      return;
+    }
+
+    
+
+    fetch("/editar_asignacion_semanal", {
+      method: "POST",
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials : 'include',
+        body: JSON.stringify({
+          horario_id: horarioId,
+          dias: diasSeleccionados,
+          
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+      Swal.fire({
+        icon: 'success',
+        title:   "{{ _('Guardado') }}",
+        text:   "{{ _('Asignación semanal registrada correctamente.') }}"
+      }).then(() => window.location.href = "/schedule_assignment");
+    })
+    .catch(error => {
+      Swal.fire({
+        icon: 'error',
+        title: "{{ _('Error') }}",
+        text: error.message
+      });
+    });
+  } else if (tipoAsignacion === "dia_anio") {
+
+    
+    if (!horarioId || diasAnioSeleccionados.length === 0) {
+      Swal.fire({
+        icon: 'warning',
+        title: "{{ _('Faltan datos') }}",
+        text: "{{ _('Debes seleccionar el horario y al menos un día de la semana.') }}"
+      });
+      return;
+    }
+
+    
+
+    fetch("/editar_asignacion_anual", {
+      method: "POST",
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials : 'include',
+      body: JSON.stringify({
+        horario_id: horarioId,
+        dias: diasAnioSeleccionados,
+        
+      })
+    })
+    .then(response => response.json())
+    .then(data => {
+      Swal.fire({
+        icon: 'success',
+        title: "{{ _('Guardado') }}",
+        text: "{{ _('Asignación semanal registrada correctamente.') }}"
+      }).then(() => window.location.href = "/schedule_assignment");
+    })
+    .catch(error => {
+      Swal.fire({
+        icon: 'error',
+        title: "{{ _('Error') }}",
+        text: error.message
+      });
+    });
+
+
+
+  }    
+
+});
+    
+
+document.getElementById('btn-salir').addEventListener('click', function (e) {
+    
+    localStorage.removeItem('estado');
+   
+    async function enviarYRenderizarHTML() {
+     
+      uid = localStorage.getItem('uid');
+      pid = localStorage.getItem('pid');
+     
+      const data = { uid, pid };
+      
+
+      ruta= '/load_data'
+
+      
+      try {
+        const response = await fetch(ruta, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            },
+          credentials : 'include',
+          body: JSON.stringify(data)
+          
+        });
+
+        if (!response.ok) {
+          throw new Error("Error en la respuesta del servidor.");
+        }
+
+        const html = await response.text(); // ✅ Aquí esperas la respuesta como texto
+
+        
+
+        document.open();
+        document.write(html);
+        document.close();
+
+      } catch (error) {
+        console.error("Error al enviar datos:", error);
+        Swal.fire({
+          icon: 'error',
+          title: "{{ _('Error') }}",
+          text: "{{ _('No se pudo cargar la página. Inténtalo de nuevo más tarde.') }}",
+          confirmButtonColor: '#3085d6'
+        });
+       
+    
+
+    // Luego llama a la función:
+    
+
+    }
+    
+
+    
+  }
+  enviarYRenderizarHTML();  
+    
+});
+
+
+
+
+
+  
+
+
+
+ 
+
+
+
+
+
+
+
+ 
+
+
+  
+
+</script>
+{% endblock %}

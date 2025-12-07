@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+.env
+*.env
+.venv/
+*.log
+*.sqlite
+*.db
+*.zip
+*.rar
+*.7z
+# AL
+.alpackages/
+*.app
+git sta
+# Secrets
+dist/config.py
+
+
+# Node / Frontend
+node_modules/
+
+
+# VS Code
+.vscode/

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión de Reservas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-6">
+
+  <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow p-6">
+    <div class="flex justify-between items-center mb-4">
+      <h1 class="text-2xl font-bold">Reservas del Club</h1>
+      <button onclick="toggleModal()" class="bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 transition">
+        + Nueva Reserva
+      </button>
+    </div>
+
+    <!-- Tabla de reservas -->
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm text-left">
+        <thead class="bg-gray-200 text-gray-700 uppercase">
+          <tr>
+            <th class="px-4 py-2">Socio</th>
+            <th class="px-4 py-2">Cancha</th>
+            <th class="px-4 py-2">Fecha</th>
+            <th class="px-4 py-2">Hora</th>
+            <th class="px-4 py-2">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="text-gray-800">
+          <tr class="border-t">
+            <td class="px-4 py-2">Juan Pérez</td>
+            <td class="px-4 py-2">Cancha 2</td>
+            <td class="px-4 py-2">2025-04-15</td>
+            <td class="px-4 py-2">18:00</td>
+            <td class="px-4 py-2">
+              <button class="text-red-500 hover:underline">Cancelar</button>
+            </td>
+          </tr>
+          <!-- Más filas -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal de nueva reserva -->
+  <div id="reservaModal" class="fixed inset-0 bg-black/50 hidden justify-center items-center z-50">
+    <div class="bg-white p-6 rounded-xl w-full max-w-md">
+      <h2 class="text-xl font-semibold mb-4">Nueva Reserva</h2>
+      <form class="space-y-4">
+        <input type="text" placeholder="Nombre del socio" class="w-full border px-4 py-2 rounded-xl" required />
+        <select class="w-full border px-4 py-2 rounded-xl" required>
+          <option value="">Seleccionar cancha</option>
+          <option value="1">Cancha 1</option>
+          <option value="2">Cancha 2</option>
+        </select>
+        <input type="date" class="w-full border px-4 py-2 rounded-xl" required />
+        <input type="time" class="w-full border px-4 py-2 rounded-xl" required />
+        <div class="flex justify-end space-x-2">
+          <button type="button" onclick="toggleModal()" class="px-4 py-2 rounded-xl border">Cancelar</button>
+          <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function toggleModal() {
+      const modal = document.getElementById('reservaModal');
+      modal.classList.toggle('hidden');
+      modal.classList.toggle('flex');
+    }
+  </script>
+
+</body>
+</html>

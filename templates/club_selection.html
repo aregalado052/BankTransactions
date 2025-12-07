@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="{{ session.get('lang', 'es') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ _('Inicio de Sesión') }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        :focus {
+            outline: none !important;
+            box-shadow: none !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex justify-center items-center min-h-screen">
+    <div class="bg-white p-6 rounded-lg shadow-md w-80">
+        <!-- Logos -->
+        <div class="flex justify-between mb-4">
+            <img src="../static/Logo Planet Power.png" alt="Logo 1" class="h-12 w-auto">
+            <img src="../static/Icono LED PADEL.png" alt="Logo 2" class="h-12 w-auto">
+        </div>
+
+        <h2 class="text-2xl font-bold mb-6">{{ _('Selecciona tu Club') }}</h2>
+
+        <!-- Contenedor para botones de clubes -->
+        <div id="clubesContainer" class="flex flex-col space-y-3">
+            <!-- Botones de clubes se insertarán aquí dinámicamente -->
+        </div>
+
+        <!-- Botones Buscar más clubes y Salir -->
+        <div class="flex justify-between mt-4 gap-2">
+            <button id="verMasBtn" type="button"
+                class="bg-gray-300 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-400 transition w-1/2">
+                {{ _('Buscar más clubes') }}
+            </button>
+
+            <button id="logoutBtn" type="button"
+                class="bg-red-500 text-white py-2 px-4 rounded-md hover:bg-red-600 transition w-1/2">
+                {{ _('Salir') }}
+            </button>
+        </div>
+
+        <!-- Campo de búsqueda oculto inicialmente -->
+        <div id="busquedaClubes" class="mt-4 hidden">
+            <input type="text" id="busquedaInput" placeholder="{{ _('Buscar club...') }}" class="w-full p-2 border rounded">
+            <div id="resultadosBusqueda" class="mt-2 space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- Elemento invisible para desviar el foco -->
+    <input id="focusStealer" type="text" style="position: absolute; opacity: 0; pointer-events: none;" tabindex="-1" />
+
+    <!-- Script JS (igual, sin cambios en contenido traducible) -->
+    <script>
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.clear();
+            window.location.href = '/logout';
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const verMasBtn = document.getElementById('verMasBtn');
+            const busquedaClubes = document.getElementById('busquedaClubes');
+            const busquedaInput = document.getElementById('busquedaInput');
+            const resultadosBusqueda = document.getElementById('resultadosBusqueda');
+            const clubesContainer = document.getElementById('clubesContainer');
+
+            const clubs = JSON.parse('{{ clubs | tojson | safe }}');
+
+            function crearBotonClub(club) {
+                const btn = document.createElement('button');
+                btn.textContent = club.name;
+                btn.value = club.pid;
+                btn.className = 'bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition w-full text-left';
+                btn.addEventListener('click', () => {
+                    accederAPaginaProtegida(club.pid);
+                });
+                return btn;
+            }
+
+            function mostrarClubesIniciales() {
+                clubesContainer.innerHTML = '';
+                const primerosClubes = clubs.slice(0, 5);
+                primerosClubes.forEach(club => {
+                    const btn = crearBotonClub(club);
+                    clubesContainer.appendChild(btn);
+                });
+            }
+
+            mostrarClubesIniciales();
+
+            verMasBtn.addEventListener('click', () => {
+                busquedaClubes.classList.remove('hidden');
+                verMasBtn.classList.add('hidden');
+                clubesContainer.classList.add('hidden');
+                busquedaInput.focus();
+            });
+
+            busquedaInput.addEventListener('input', () => {
+                const query = busquedaInput.value.toLowerCase();
+                resultadosBusqueda.innerHTML = '';
+
+                const filtrados = clubs.filter(club =>
+                    club.name.toLowerCase().includes(query)
+                ).slice(0, 5);
+
+                filtrados.forEach(club => {
+                    const btn = crearBotonClub(club);
+                    resultadosBusqueda.appendChild(btn);
+                });
+            });
+        });
+
+        async function accederAPaginaProtegida(pid) {
+           
+            const uid = localStorage.getItem('uid');
+            const baseUrl = window.location.origin;
+            const ruta_login = `/load_data`; // esto será 'http://localhost:8000/load_data'
+            
+            const clubs = localStorage.getItem('clubs');
+            const parsedClubs = JSON.parse(clubs);
+            const encodedClubs = encodeURIComponent(JSON.stringify(parsedClubs));
+
+            
+            if (!ruta_login) {
+                console.error('No se encontró ruta_login en localStorage');
+                return;
+            }
+           
+            let url = `${ruta_login}?uid=${uid}&clubs=${encodedClubs}`;
+            
+
+            
+            // ✅ Solo incluir `pid` si es válido (ni null, ni undefined, ni string 'undefined')
+            if (pid && pid !== 'null' && pid !== 'undefined') {
+                url += `&pid=${pid}`;
+            } else {
+                console.warn("🚫 'pid' no válido:", pid);
+            }
+           
+
+           
+
+            try {
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        
+                        'Content-Type': 'application/json',
+                        'Accept': '*/*',
+                        'Accept-Encoding': 'gzip, deflate, br, zstd',
+                        'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8,it;q=0.7'
+                    },
+                    credentials: 'include'
+                });
+
+                if (!response.ok) {
+                    alert('No tienes permiso para acceder a esa página load . Inicia sesión.');
+                    window.location.href = '/login';
+                } else {
+
+                   
+                    const html = await response.text();
+                    document.open();
+                    document.write(html);
+                    document.close();
+                }
+
+            } catch (error) {
+                console.error('Error al acceder a la página protegida:', error);
+            }
+        }
+    </script>
+</body>
+</html>

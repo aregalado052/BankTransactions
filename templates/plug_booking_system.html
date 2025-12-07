@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ _('Gestión del Sistema de Reservas') }}</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet" />
+    <style>
+      body {
+        caret-color: transparent;
+        /*cursor: none; /* Oculta el cursor */
+      }
+  </style>
+</head>
+
+
+<body class="bg-gray-100 flex justify-center items-center min-h-screen"
+    data-pid="{{ pid }}"
+    data-project="{{ project_name }}"
+    data-scheduler-name="{{ scheduler_name }}"
+    data-scheduler-arn="{{ scheduler_arn }}"
+    data-uid="{{ uid }}">
+    
+
+    <div class="bg-white p-6 rounded-lg shadow-md w-80">
+        <!-- Logos -->
+        <div class="flex justify-between mb-4">
+            <img src="../static/Logo Planet Power.png" alt="Logo 1" class="h-12 w-auto" />
+            <img src="../static/Icono LED PADEL.png" alt="Logo 2" class="h-12 w-auto" />
+        </div>
+
+        <!-- Título -->
+        <h2 class="text-2xl font-bold mb-4 text-center"> {{ _('Conectar / Desconectar Sistema de Reservas') }}</h2>
+
+
+        <!-- Nombre del Proyecto -->
+        <div class="mb-6">
+            <div class="border-4 border-blue-500 rounded-lg p-4 text-center text-xl font-semibold text-gray-800 bg-gray-100">
+                {{ project_name }}
+            </div>
+        </div>
+
+        <!-- Botón Toggle -->
+        <div class="flex justify-center mt-4">
+  <button id="toggleButton" class="px-6 py-3 bg-blue-500 text-white text-lg rounded-lg transition">
+    {{ _('Activar') }}
+  </button>
+</div>
+
+<!-- Mensajes -->
+<div id="messageContainer" class="mt-4 text-center">
+  <!-- Mensajes se insertan dinámicamente aquí -->
+</div>
+
+<!-- Botón Salir -->
+<div class="flex justify-center mt-2">
+  <button onclick="volverPaginaAnterior()" class="px-6 py-3 bg-green-500 text-white text-lg rounded-lg">
+    {{ _('Volver') }}
+  </button>
+</div>
+
+    <!-- Script -->
+
+    <script>
+
+        alert ("ENTRO EN EL SISTEMA DE RESERVAS");
+        window.addEventListener('DOMContentLoaded', () => {
+          const uid = document.body.dataset.uid;
+          const pid = document.body.dataset.pid;
+          const projectName = document.body.dataset.project;
+          const schedulerName = document.body.dataset.schedulerName;
+          const schedulerArn = document.body.dataset.schedulerArn;
+      
+          const button = document.getElementById('toggleButton');
+          const messageContainer = document.getElementById('messageContainer');
+          let activado = true;
+      
+          function actualizarUI() {
+            const SISTEMA_CONECTADO = "{{ _('EL SISTEMA DE RESERVAS ESTÁ CONECTADO') | escapejs }}";
+            const SISTEMA_DESCONECTADO = "{{ _('EL SISTEMA DE RESERVAS ESTÁ DESCONECTADO') | escapejs }}";
+            button.classList.remove('bg-blue-500', 'bg-red-500');
+            button.textContent = activado ? 'Interrumpir conexión' : 'Habilitar conexión';
+            button.classList.add(activado ? 'bg-red-500' : 'bg-blue-500');
+      
+            const msg = document.createElement('div');
+            msg.textContent = activado
+              ? SISTEMA_CONECTADO
+              : SISTEMA_DESCONECTADO;
+      
+            msg.className = activado
+              ? 'p-4 text-sm font-bold text-green-800 rounded-lg bg-green-100'
+              : 'p-4 text-sm font-bold text-red-800 rounded-lg bg-red-100';
+      
+            messageContainer.innerHTML = '';
+            messageContainer.appendChild(msg);
+          }
+      
+          async function enviarOperacion(operacion) {
+            const url = 'https://zk5p0giaje.execute-api.eu-north-1.amazonaws.com/programador';
+            const payload = {
+              operacion: operacion,
+              schedule_name: schedulerName,
+              schedule_arn: schedulerArn
+            };
+      
+            try {
+              const response = await fetch(url, {
+                method: "POST",
+                mode: 'cors',
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+              });
+      
+              if (!response.ok) {
+                throw new Error(`Error del servidor: ${response.status} ${response.statusText}`);
+              }
+      
+              const data = await response.json();
+              console.log(`Respuesta a "${operacion}":`, data);
+      
+              if (data.estado) {
+                activado = data.estado === 'ENABLED';
+                actualizarUI();
+              } else {
+                throw new Error('No se recibió el estado en la respuesta');
+              }
+      
+            } catch (error) {
+              console.error('Error al comunicar con la API:', error);
+              const errorMsg = document.createElement('div');
+              errorMsg.textContent = 'Error al comunicar con el servidor.';
+              errorMsg.className = 'p-4 text-sm text-red-600 bg-red-100 rounded';
+              messageContainer.innerHTML = '';
+              messageContainer.appendChild(errorMsg);
+            }
+          }
+          const OPERACION_HABILITAR = "{{ _('HABILITAR') | escapejs }}";
+          const OPERACION_DESHABILITAR = "{{ _('DESHABILITAR') | escapejs }}";
+
+          async function cambiarEstado() {
+            const nuevaOperacion = activado ? OPERACION_DESHABILITAR : OPERACION_HABILITAR;
+            await enviarOperacion(nuevaOperacion);
+          }
+        
+      
+          button.addEventListener('click', async () => {
+            button.style.display = 'none';
+            const TEXTO_DESCONECTANDO = "{{ _('Desconectando el sistema de reservas...') | escapejs }}";
+            const TEXTO_CONECTANDO = "{{ _('Conectando el sistema de reservas...') | escapejs }}";
+            const tempMessage = document.createElement('div');
+            tempMessage.textContent = activado
+              ? TEXTO_DESCONECTANDO
+              : TEXTO_CONECTANDO;
+            tempMessage.className = 'p-4 mb-4 text-sm text-blue-800 rounded-lg bg-blue-50';
+      
+            messageContainer.innerHTML = '';
+            messageContainer.appendChild(tempMessage);
+      
+            setTimeout(async () => {
+              await cambiarEstado();
+              button.style.display = 'inline-block';
+            }, 4000);
+          });
+      
+          // ✅ Mostrar estado al inicio
+          enviarOperacion('LEER');
+        });
+
+
+
+        
+        async function volverPaginaAnterior() {
+          console.log("🔙 Volver ejecutado");
+          const ruta_login = localStorage.getItem('ruta_login'); // Obtener la ruta de redirección
+          const token = localStorage.getItem('token');
+          //const uid = localStorage.getItem('uid');
+          //const pid = localStorage.getItem('pid');
+          
+          
+         
+          if (ruta_login === "/club_selection") {
+            const clubs = localStorage.getItem('clubs');
+            const parsedClubs = JSON.parse(clubs);
+            const encodedClubs = encodeURIComponent(JSON.stringify(parsedClubs));
+            
+          
+
+            
+            
+            const data = { uid, token, pid };
+
+     
+            ruta= '/load_data'
+            try {
+              const response = await fetch(ruta, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                credentials : 'include',
+                body: JSON.stringify(data)
+              });
+
+              if (!response.ok) {
+                const result = await response.json();
+                throw new Error(result.msg || 'Error en la respuesta del servidor.');
+              }
+  
+              const html = await response.text();
+              const nuevaVentana = window.open();
+              nuevaVentana.document.write(html);
+              nuevaVentana.document.close();
+
+              //document.open();
+              //document.write(html);
+              //document.close();
+              
+            } catch (error) {
+                console.error('Error al acceder a la página protegida:', error);
+            }
+          }else {
+
+            
+            window.location.href = "/logout";
+          }
+          
+        }
+       
+    
+
+
+
+
+           
+          
+          
+      </script>
+    
+</html>

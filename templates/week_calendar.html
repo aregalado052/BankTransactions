@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Calendario de Reservas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-6">
+
+  <div class="max-w-7xl mx-auto">
+    <h1 class="text-2xl font-bold mb-6">Calendario Semanal de Reservas</h1>
+
+    <div class="grid grid-cols-8 border text-sm bg-white rounded-xl overflow-hidden">
+      <!-- Encabezado de días -->
+      <div class="bg-gray-100 border-r p-2 font-semibold text-center">Hora</div>
+      <div class="bg-gray-100 border-r p-2 font-semibold text-center">Lunes</div>
+      <div class="bg-gray-100 border-r p-2 font-semibold text-center">Martes</div>
+      <div class="bg-gray-100 border-r p-2 font-semibold text-center">Miércoles</div>
+      <div class="bg-gray-100 border-r p-2 font-semibold text-center">Jueves</div>
+      <div class="bg-gray-100 border-r p-2 font-semibold text-center">Viernes</div>
+      <div class="bg-gray-100 border-r p-2 font-semibold text-center">Sábado</div>
+      <div class="bg-gray-100 p-2 font-semibold text-center">Domingo</div>
+
+      <!-- Horas de 8 a 22 -->
+      <!-- Podés automatizar esto con JS -->
+      <!-- Cada fila = una hora -->
+      <!-- Cada celda = una cancha o bloque libre -->
+
+      <!-- 08:00 -->
+      <div class="border-r p-2 text-center font-medium bg-gray-50">08:00</div>
+      <div class="border p-2 text-center">—</div>
+      <div class="border p-2 text-center bg-green-100">Cancha 1<br>Juan</div>
+      <div class="border p-2 text-center">—</div>
+      <div class="border p-2 text-center">—</div>
+      <div class="border p-2 text-center bg-yellow-100">Cancha 2<br>Laura</div>
+      <div class="border p-2 text-center">—</div>
+      <div class="border p-2 text-center">—</div>
+
+      <!-- 09:00 -->
+      <div class="border-r p-2 text-center font-medium bg-gray-50">09:00</div>
+      <div class="border p-2 text-center">—</div>
+      <div class="border p-2 text-center">—</div>
+      <div class="border p-2 text-center bg-blue-100">Cancha 1<br>Pedro</div>
+      <div class="border p-2 text-center">—</div>
+      <div class="border p-2 text-center">—</div>
+      <div class="border p-2 text-center">—</div>
+      <div class="border p-2 text-center">—</div>
+
+      <!-- Repetir bloques de hora según lo necesites -->
+    </div>
+  </div>
+
+</body>
+</html>

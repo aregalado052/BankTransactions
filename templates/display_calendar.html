@@ -1,0 +1,408 @@
+{% extends "base.html" %}
+
+
+
+{% block content %}
+<!-- FullCalendar CSS -->
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet" />
+
+<!-- FullCalendar Core JS -->
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+
+<!-- ✅ Locales para FullCalendar -->
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/locales-all.global.min.js"></script>
+
+
+<!-- FullCalendar CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/main.min.css" rel="stylesheet" />
+
+  <!-- FullCalendar JS -->
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/main.min.js"></script>
+
+
+
+
+
+
+<!-- Tus propios estilos -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/calendario.css') }}">
+
+
+<!-- Estilos opcionales -->
+<style>
+  body {
+    font-family: sans-serif;
+    margin: 0;
+    padding: 20px;
+  }
+
+  .fc-event.asignado,
+.fc-event.asignado .fc-event-title {
+    background-color: #dbeafe!important; /* azul claro */
+    color: #1e3a8a !important;/* azul oscuro */
+    font-weight: 600;
+    border: none;
+  }
+
+ .fc-event-title {
+  white-space: pre-line; /* 🔑 Permite \n como salto de línea */
+}
+
+
+
+
+  .seleccionado {
+    background-color: green !important;
+    color: white !important;
+  }
+
+  #calendar {
+  max-width: 900px;
+  margin: auto;
+  padding: 20px;
+}
+
+</style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- Contenedor del calendario -->
+
+
+  
+  <!-- Sección de selección de meses -->
+<body>
+  <h1 class="text-3xl font-bold text-blue-700">
+    {{ _('Calendario Mensual de Horarios Club:') }} {{ project_name }}
+  </h1>
+
+  <div class="flex gap-2 items-center mb-4">
+    <label for="mes" class="font-semibold">{{ _('Mes:') }}</label>
+    <select id="mes" class="border rounded px-2 py-1">
+      <option value="0">{{ _('Enero') }}</option>
+      <option value="1">{{ _('Febrero') }}</option>
+      <option value="2">{{ _('Marzo') }}</option>
+      <option value="3">{{ _('Abril') }}</option>
+      <option value="4">{{ _('Mayo') }}</option>
+      <option value="5">{{ _('Junio') }}</option>
+      <option value="6">{{ _('Julio') }}</option>
+      <option value="7">{{ _('Agosto') }}</option>
+      <option value="8">{{ _('Septiembre') }}</option>
+      <option value="9">{{ _('Octubre') }}</option>
+      <option value="10">{{ _('Noviembre') }}</option>
+      <option value="11">{{ _('Diciembre') }}</option>
+    </select>
+
+    <label for="anio" class="font-semibold">{{ _('Año:') }}</label>
+    <select id="anio" class="border rounded px-2 py-1"></select>
+
+    <button id="irBtn" class="bg-blue-600 text-white px-4 py-1 rounded">{{ _('Ir') }}</button>
+    <button id="btn-salir" class="bg-red-500 text-white px-4 py-1 rounded hover:bg-red-600">{{ _('Salir') }}</button>
+  </div>
+
+  <div id="calendar" style="min-height: 500px;"></div>
+</body>
+
+  
+{% endblock %}
+
+
+{% block scripts %}
+ {{ super() }}
+<script>
+const resumenHorarios = {{ calendario | tojson | safe }};
+const traduccionDefault = "{{ _('Básico o por defecto') }}";
+const idioma = "{{ locale }}"; // 👈 Obtiene el idioma del contexto
+const traducciones = {
+    default: "{{ _('Básico o por defecto') }}"
+  };
+
+  const traducirNombre = (nombre) => {
+    return traducciones[nombre] || nombre;
+  };
+
+
+const today = new Date(); // 👈 aquí sí se define
+const nextYear = new Date();
+
+
+
+
+
+// Guardar los meses válidos entre hoy y un año desde hoy
+const validMonths = new Set();
+let temp = new Date(today);
+while (temp <= nextYear) {
+  validMonths.add(temp.getMonth() + '-' + temp.getFullYear());
+  temp.setMonth(temp.getMonth() + 1);
+}
+
+
+
+
+
+
+
+
+
+uid = "{{ uid }}";
+pid = "{{ pid }}";
+mes = "{{ mes }}";
+anio = "{{ anio }}";  
+
+
+if (uid) localStorage.setItem('uid', uid);
+if (pid) localStorage.setItem('pid', pid);
+ 
+
+
+
+document.addEventListener('DOMContentLoaded', function () {
+  const calendarEl = document.getElementById('calendar');
+
+  
+  nextYear.setFullYear(today.getFullYear() + 1);
+  const selectAnio = document.getElementById('anio');
+  const anioActual = new Date().getFullYear();
+
+  const mesActual = new Date().getMonth();     // 0 = enero
+
+
+  // Preseleccionar el mes actual
+  document.getElementById('mes').value = mesActual;
+
+
+  for (let i = anioActual; i <= anioActual + 1; i++) {
+    const option = document.createElement('option');
+    option.value = i;
+    option.textContent = i;
+    if (i === anioActual) {
+      option.selected = true;  // Selecciona el actual
+    }
+    selectAnio.appendChild(option);
+  }
+
+
+
+
+
+  
+  
+
+  // Botón para ir al mes/año elegido
+  document.getElementById('irBtn').addEventListener('click', function () {
+    const mes = parseInt(document.getElementById('mes').value);
+    const anio = parseInt(document.getElementById('anio').value);
+
+    const nuevaFecha = new Date(anio, mes, 1);
+
+    // Primer día del mes actual (00:00:00)
+    const today = new Date();
+    const primerDiaMesActual = new Date(today.getFullYear(), today.getMonth(), 1);
+
+    // Último mes permitido (hoy + 12 meses, primer día del mes)
+    const limite = new Date(primerDiaMesActual);
+    limite.setMonth(limite.getMonth() + 12);
+
+    // Comparar como año-mes, no fechas exactas
+    const fueraDeRango = nuevaFecha < primerDiaMesActual || nuevaFecha >= limite;
+
+    if (fueraDeRango) {
+      Swal.fire({
+        icon: 'warning',
+        title: "{{ _('Fecha fuera de rango') }}",
+        text: "{{ _('Solo puedes ver meses entre este mes y los próximos 12 meses.') }}",
+        confirmButtonText: "{{ _('Entendido') }}"
+      });
+      return;
+    }
+    calendar.gotoDate(nuevaFecha); // 👈 Navega directamente
+  });
+
+ 
+  const fechaInicial = new Date(anio, mes - 1, 1);
+   // 🔄 Actualizar los selectores de mes y año
+  
+
+  let primeraCarga = true; // ✅ Variable para controlar la primera carga 
+  const calendar = new FullCalendar.Calendar(calendarEl, {
+    initialView: 'dayGridMonth',
+    initialDate: fechaInicial,
+    locale: idioma,
+    firstDay: 1,
+    headerToolbar: {
+      left: 'prev,next',
+      center: 'title',
+      right: ''
+    },
+    validRange: {
+      start: today.toISOString().split('T')[0],
+      end: nextYear.toISOString().split('T')[0]
+    },
+    selectable: true,
+    selectAllow: function (selectInfo) {
+      return selectInfo.start >= today;
+    },
+    select: function (info) {
+      const fecha = info.startStr;
+      const celda = document.querySelector(`[data-date='${fecha}']`);
+      if (!celda) return;
+
+      const selected = celda.getAttribute("data-selected") === "true";
+      celda.setAttribute("data-selected", selected ? "false" : "true");
+      celda.classList.toggle("seleccionado", !selected);
+    },
+      // ✅ Actualiza eventos al cambiar de mes
+   
+
+
+   
+
+    datesSet: function(info) {
+      const fecha = info.view.currentStart;
+      
+      const mes = fecha.getMonth() + 1;
+      
+      const anio = fecha.getFullYear();
+      document.getElementById('mes').value = mes-1;
+      document.getElementById('anio').value = anio;
+       if (primeraCarga) {
+        primeraCarga = false;
+        return;
+      }
+
+      Swal.fire({
+        title: "{{ _('Cargando horarios...') }}",
+        text: `{{ _('Mes:') }} ${mes}/${anio}`,
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
+
+      fetch(`/horarios_mes?pid=${pid}&mes=${mes}&anio=${anio}`)
+        .then(res => res.json())
+        .then(data => {
+          calendar.getEventSources().forEach(src => src.remove());
+
+          const nuevosEventos = Object.entries(data)
+            .filter(([fecha, datos]) => datos !== null)
+            .map(([fecha, datos]) => ({
+              title: traducirNombre(datos.nombre),
+              start: fecha,
+              display: 'block',
+              classNames: ['asignado']
+            }));
+
+             // ✅ Cerrar el loader
+          Swal.close();
+
+          calendar.addEventSource(nuevosEventos);
+        })
+         
+        .catch(err => {
+          Swal.fire('Error', "{{ _('No se pudieron cargar los datos.') }}", 'error');
+          console.error("Error al cargar eventos:", err);
+        });
+    }
+  });
+  const traducirNombre = (nombre) => {
+    return nombre === 'default' ? traduccionDefault : nombre;
+  };
+
+  const eventos = Object.entries(resumenHorarios)
+    .filter(([fecha, datos]) => datos !== null)
+    .map(([fecha, datos]) => ({
+     title: traducirNombre(datos.nombre),
+      start: fecha,
+      display: 'block',
+      classNames: ['asignado']
+    }));
+
+  calendar.addEventSource(eventos);
+  calendar.render();
+});
+
+    
+document.getElementById('btn-salir').addEventListener('click', function (e) {
+    
+    
+   
+    async function enviarYRenderizarHTML() {
+     
+      uid = localStorage.getItem('uid');
+      pid = localStorage.getItem('pid');
+     
+      const data = { uid, pid };
+      
+
+      ruta= '/load_data'
+
+      
+      try {
+        const response = await fetch(ruta, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            },
+          credentials : 'include',
+          body: JSON.stringify(data)
+          
+        });
+
+        if (!response.ok) {
+          throw new Error("Error en la respuesta del servidor.");
+        }
+
+        const html = await response.text(); // ✅ Aquí esperas la respuesta como texto
+
+        
+
+        document.open();
+        document.write(html);
+        document.close();
+
+      } catch (error) {
+        console.error("Error al enviar datos:", error);
+        Swal.fire({
+          icon: 'error',
+          title: "{{ _('Error') }}",
+          text: "{{ _('No se pudo cargar la página. Inténtalo de nuevo más tarde.') }}",
+          confirmButtonColor: '#3085d6'
+        });
+       
+    
+
+    // Luego llama a la función:
+    
+
+    }
+    
+
+    
+  }
+  enviarYRenderizarHTML();  
+    
+});
+
+
+
+    
+
+    
+
+
+
+
+</script>
+{% endblock %}

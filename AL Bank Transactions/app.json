@@ -1,0 +1,33 @@
+{
+  "id": "f4289755-28d4-49bd-ab16-fff378505d37",
+  "name": "TINK BANKING",
+  "publisher": "AREGALADO",
+  "version": "1.0.0.15",
+  "runtime": "12.0",
+  "target": "Cloud",
+  "application": "26.0.0.0",
+  "platform": "26.0.39765.0",
+  "resourceExposurePolicy": {
+    "allowDebugging": true,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true,
+    "applyToDevExtension": false
+  },
+  
+  "dependencies": [
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "version": "26.3.0.0",
+      "publisher": "Microsoft"
+    }
+    
+  ],
+  "idRanges": [
+    {
+      "from": 50100,
+      "to": 50999 
+    }
+  ]
+  
+}

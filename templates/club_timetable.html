@@ -1,0 +1,1197 @@
+{% extends "base.html" %}
+
+
+
+
+
+{% block content %}
+<div class="max-w-6xl mx-auto p-6">
+  
+  <!-- 🧩 Dividir en dos columnas -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-blue-50 border border-blue-200 rounded-xl shadow-md p-6">
+
+      <div class="flex items-center mb-4">
+        <svg class="w-6 h-6 text-blue-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <h1 class="text-3xl font-bold text-blue-700">{{ _('Horarios Club:') }} {{ project_name }}</h1>
+      </div>
+
+      <p class="text-gray-600 mb-6">{{ _('Aquí puedes gestionar los horarios de tu club.') }}</p>
+
+      <!-- Columna 1: Formulario para agregar horario -->
+      <h2 id="titulo-horario" class="text-2xl font-bold mb-4"></h2>
+
+      <form id="form-horario"
+        {% if horario and horario.id_horario %}
+          action="{{ url_for('editar_horario', id_horario=horario.id_horario) }}"
+        {% else %}
+          action="{{ url_for('crear_horario', project_name=project_name) }}"
+        {% endif %}
+          method="POST"
+        class="space-y-4">
+
+        <input type="hidden" name="pid" value="{{ pid }}">
+        <input type="hidden" name="project_name" value="{{ project_name }}">
+        <input type="hidden" name="datos_franjas_servicio" value='{{ datos_franjas_servicio | tojson | safe }}'>
+        <input type="hidden" name="nombre" id="nombre_oculto" value="{{ nombre }}">
+        <input type="hidden" name="token" id="token" value="{{ token }}">
+        <input type="hidden" name="uid" id="uid" value="{{ uid }}">
+
+        <div class="flex items-center">
+          <label for="nombre_personalizado" class="w-1/3 text-gray-700">{{ _('Nombre del Horario') }}</label>
+          <input type="text" name="nombre_personalizado" id="nombre_personalizado"
+                class="w-2/3 border p-2 rounded"
+                maxlength="60" required
+                oninvalid="this.setCustomValidity(&quot;{{ _('Por favor, completa este campo') }}&quot;)"
+                oninput="this.setCustomValidity('')" 
+                value="{{ horario.nombre if horario else nombre }}">
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="flex items-center">
+            <label for="hora_inicio" class="w-1/2 h-10 text-gray-700">{{ _('Hora Inicio Reservas') }}</label>
+            <input type="time" name="hora_inicio" id="hora_inicio"
+                  class="w-1/2 h-10 border p-1 rounded" required
+                  oninvalid="this.setCustomValidity(&quot;{{ _('Debes introduccir un valor válido, el campo está incompleto o incluye una fecha no válida') }}&quot;)"
+                  oninput="this.setCustomValidity('')" 
+                  value="{{ horario.hora_inicio if horario else '' }}">
+          </div>
+
+          <div class="flex items-center">
+            <label for="hora_fin" class="w-1/2 h-10 text-gray-700">{{ _('Hora Fin Reservas') }}</label>
+            <input type="time" name="hora_fin" id="hora_fin"
+                  class="w-1/2 h-10 border p-1 rounded" required
+                  oninvalid="this.setCustomValidity(&quot;{{ _('Debes introduccir un valor válido, el campo está incompleto o incluye una fecha no válida') }}&quot;)"
+                  oninput="this.setCustomValidity('')" 
+                  value="{{ horario.hora_fin if horario else '' }}">
+          </div>
+        </div>
+        
+              <!-- Bloque de Iluminación Servicio -->
+        <div id="bloque-iluminacion-servicio" class="hidden">
+          <div class="flex items-center">
+            <label for="iluminacion_servicio" class="w-1/3 text-gray-700 pr-2">{{ _('Iluminación Servicio') }}</label>
+            <div class="w-2/3 flex flex-row items-center gap-2">
+              <input type="checkbox" name="iluminacion_servicio" id="iluminacion_servicio" class="h-4 w-4"
+                    {% if horario and horario.iluminacion_servicio %}checked{% endif %}>
+
+              <!-- Mensaje elegante oculto por defecto -->
+              <div id="iluminacion-warning"
+                  class="hidden mt-2 p-3 bg-red-100 border border-red-300 text-red-700 text-sm rounded-md items-center space-x-2">
+                <svg class="w-5 h-5 text-red-500 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none"
+                    viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 9v2m0 4h.01M12 5a7 7 0 110 14 7 7 0 010-14z" />
+                </svg>
+                <span>{{ _('Por favor, completa el nombre, la hora de inicio y la hora de fin antes de activar esta opción.') }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bloque oculto de horas iluminación -->
+          <div id="iluminacion-servicio-horas" class="grid grid-cols-2 gap-4 mt-4 hidden">
+
+            <div class="flex justify-start items-center mt-2">
+              <label for="hora_inicio_iluminacion" class="block text-sm text-gray-700 mb-1">
+                {{ _('Hora Inicio Iluminación Servicio') }}
+              </label>
+              <input type="time" id="hora_inicio_iluminacion" name="hora_inicio_iluminacion"
+                    class="block w-full rounded-md border border-gray-300 px-3 py-2 text-gray-700 
+                            focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    oninvalid="this.setCustomValidity(&quot;{{ _('Debes introduccir un valor válido, el campo está incompleto o incluye una fecha no válida') }}&quot;)"
+                    oninput="this.setCustomValidity('')" 
+                    value="{{ horario.hora_inicio_iluminacion if horario else '' }}">
+            </div>
+
+            <div class="flex justify-start items-center mt-2">
+              <label for="hora_fin_iluminacion" class="block text-sm text-gray-700 mb-1">
+                {{ _('Hora Fin Iluminación Servicio') }}
+              </label>
+              <input type="time" id="hora_fin_iluminacion" name="hora_fin_iluminacion"
+                    class="block w-full rounded-md border border-gray-300 px-3 py-2 text-gray-700 
+                            focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    oninvalid="this.setCustomValidity(&quot;{{ _('Debes introduccir un valor válido, el campo está incompleto o incluye una fecha no válida') }}&quot;)"
+                    oninput="this.setCustomValidity('')" 
+                    value="{{ horario.hora_fin_iluminacion if horario else '' }}">
+            </div>
+
+          </div>
+        </div>
+ 
+          
+        <div class="flex justify-end items-center space-x-2">
+
+          <!-- Añadir Franja -->
+          <div id="boton-añadir-franja" class="hidden">
+            <button
+              id="btnAñadirFranja"
+              type="button"
+              class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600"
+              onclick="redirigirConHoras('{{ horario.id_horario }}')">
+              {{ _('Añadir Franja') }}
+            </button>
+          </div>
+
+          <!-- Actualizar/Guardar -->
+          <div id="boton-actualizar">
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+              <span id="texto-boton-actualizar">
+                {{ _('Actualizar Horario') if horario else _('Guardar Horario') }}
+              </span>
+            </button>
+          </div>
+
+          <!-- Nuevo Horario -->
+          <div class="hidden" id="boton-nuevo-horario">
+            <a href="{{ url_for('club_timetable', project_name=project_name) }}"
+              onclick="limpiarEstado()" 
+              class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 inline-flex items-center justify-center">
+              {{ _('Nuevo Horario') }}
+            </a>
+          </div>
+
+          <!-- Salir -->
+          <div id="boton-cancelar">                
+            <a href="#" id="btn-salir"
+              class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 inline-flex items-center justify-center">
+              {{ _('Salir') }}
+            </a>
+          </div>
+
+        </div>
+                    
+      </form>
+        
+    </div>  
+   
+     <!-- 💡 Columna derecha: visualización de franja horaria -->
+
+    <div id="tabla-franjas" style="display: none;"></div>  
+
+    {% if datos_franjas_servicio %}
+    <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+      <h3 class="text-xl font-semibold text-blue-800 mb-4">
+        {{ _('Franjas Horarias Iluminación Servicio') }}
+      </h3>
+
+      <table class="min-w-full table-auto border-collapse text-sm">
+        <thead class="bg-blue-100 w-60 text-blue-900">
+          <tr>
+            <th class="px-4 py-3 text-left w-60 font-medium">{{ _('Hora Inicio') }}</th>
+            <th class="px-4 py-3 text-left w-60 font-medium">{{ _('Hora Fin') }}</th>
+            <th id="columna-acciones" class="px-4 py-3 w-60 text-left font-medium">{{ _('Acciones') }}</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for franja in datos_franjas_servicio %}
+          <tr class="hover:bg-blue-50 transition">
+            <td class="px-4 py-2 text-gray-800 w-60 whitespace-nowrap">
+              {{ franja['hora_inicio_iluminacion'] }}
+            </td>
+            <td class="px-4 py-2 text-gray-800 w-60 whitespace-nowrap">
+              {{ franja['hora_fin_iluminacion'] }}
+            </td>
+            <td class="px-2 py-2 w-full">
+              <div class="flex flex-wrap gap-4 acciones-franja justify-start">
+                <a href="#"
+                  class="bg-blue-500 text-white px-4 py-1.5 rounded hover:bg-blue-600 text-xs font-medium"
+                  onclick="editarFranja(this)"
+                  data-id="{{ franja['id_franja'] }}"
+                  data-hora-inicio="{{ franja['hora_inicio_iluminacion'] }}"
+                  data-hora-fin="{{ franja['hora_fin_iluminacion'] }}">
+                  {{ _('Editar') }}
+                </a>
+                <form id="form-eliminar-franja-{{ franja.id_franja }}"
+                      action="{{ url_for('eliminar_franja', id_franja=franja.id_franja) }}"
+                      method="POST">
+                  <button type="button"
+                          class="btn-eliminar-franja bg-red-500 text-white px-4 py-1.5 rounded hover:bg-red-600 text-xs font-medium"
+                          data-id="{{ franja.id_franja }}">
+                    {{ _('Eliminar') }}
+                  </button>
+                </form>
+              </div>
+            </td>
+
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3" class="px-4 py-3 text-center text-gray-600 font-medium bg-gray-50">
+              {{ _('Total Franjas:') }} {{ datos_franjas_servicio|length }}
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    {% endif %}
+
+
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="mt-2 space-y-2">
+    {% for category, message in messages %}
+      <div class="flash-message p-4 rounded text-white transition-opacity duration-500
+                  {% if category == 'success' %}bg-green-500
+                  {% elif category == 'error' %}bg-red-500
+                  {% elif category == 'warning' %}bg-yellow-500
+                  {% elif category == 'info' %}bg-blue-500
+                  {% else %}bg-gray-500{% endif %}">
+        {{ message }}
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+  
+</div>
+  <!-- Columna 2: Lista de horarios existentes -->
+ <!-- Contenedor con altura máxima y scroll si excede -->
+<div class="max-h-96 overflow-y-auto mt-2 space-y-2">
+
+  <table class="min-w-full divide-y divide-gray-200">
+    <thead class="sticky top-0 bg-gray-100 z-10">
+      <tr>
+        <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">{{ _('Nombre') }}</th>
+        <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">{{ _('Hora Inicio') }}</th>
+        <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">{{ _('Hora Fin') }}</th>
+        <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">{{ _('Acciones') }}</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-200">
+      {% for h in horarios %}
+      <tr>
+        <td class="px-4 py-2 text-sm text-gray-800">
+          {{ _('Básico o por defecto') if h.nombre == 'default' else h.nombre }}
+        </td>
+        <td class="px-4 py-2 text-sm text-gray-800">{{ h.hora_inicio.strftime('%H:%M') if h.hora_inicio else '' }}</td>
+        <td class="px-4 py-2 text-sm text-gray-800">{{ h.hora_fin.strftime('%H:%M') if h.hora_fin else '' }}</td>
+        <td class="px-4 py-2 text-sm text-gray-800">
+          <div class="flex space-x-2">
+
+            {% if h.iluminacion_servicio %}
+            <form id="form-añadir-franjas-servicio{{ h.id_horario }}"
+                  action="{{ url_for('peticion_franjas_horarias_iluminacion_servicio', id_horario=h.id_horario) }}"
+                  method="GET">
+              <button type="button"
+                      class="btn-añadir bg-green-500 w-[200px] h-10 rounded hover:bg-green-600 flex items-center justify-center text-white"
+                      data-id="{{ h.id_horario }}"
+                      onclick="añadir_franja(this)"
+                      title="{{ _('Añadir franja para') }} {{ h.nombre }}">
+                {{ _('Añadir Iluminación Servicio') }}
+              </button>
+            </form>
+            {% else %}
+            <button type="button"
+                    class="bg-gray-400 w-[200px] h-10 rounded text-white cursor-not-allowed flex items-center justify-center"
+                    disabled
+                    title="{{ _('Este horario no tiene iluminación de servicio') }}">
+              {{ _('Añadir Iluminación Servicio') }}
+            </button>
+            {% endif %}
+
+            {% if h.iluminacion_servicio %}
+            <a href="{{ url_for('peticion_franjas_horarias_iluminacion_servicio', id_horario=h.id_horario) }}"
+               onclick="mostrarHorariosVisualizando(this); return false;"
+               class="bg-yellow-500 w-[200px] h-10 rounded hover:bg-yellow-600 text-white flex items-center justify-center"
+               title="{{ _('Mostrar u ocultar horarios de iluminación') }}">
+              {{ _('Mostrar Iluminación Servicio') }}
+            </a>
+            {% else %}
+            <button type="button"
+                    class="bg-gray-400 w-[200px] h-10 rounded text-white cursor-not-allowed hover:bg-gray-600 flex items-center justify-center"
+                    disabled
+                    title="{{ _('Este horario no tiene iluminación de servicio') }}">
+              {{ _('Horarios Iluminación Servicio') }}
+            </button>
+            {% endif %}
+
+            <a href="{{ url_for('editar_horario',
+                                id_horario=h.id_horario,
+                                usar_iluminacion_servicio=h.iluminacion_servicio) }}"
+               class="bg-blue-500 w-[100px] h-10 rounded hover:bg-blue-600 text-white flex items-center justify-center"
+               title="{{ _('Editar horario') }} {{ h.nombre }}"
+               onclick="setEditando(this, '{{ h.nombre }}')">
+              {{ _('Editar') }}
+            </a>
+
+            {% if h.nombre|lower == 'default' %}
+            <button type="button"
+                    class="bg-gray-400 w-[100px] h-10 rounded text-white cursor-not-allowed flex items-center justify-center"
+                    disabled
+                    title="{{ _('Este horario no se puede eliminar') }}">
+              {{ _('Eliminar') }}
+            </button>
+            {% else %}
+            <form id="form-eliminar-{{ h.id_horario }}"
+                  action="{{ url_for('eliminar_horario', id_horario=h.id_horario) }}"
+                  method="POST">
+              <button type="submit"
+                      class="bg-red-500 w-[100px] h-10 rounded text-white hover:bg-red-600 flex items-center justify-center"
+                      data-id="{{ h.id_horario }}"
+                      title="{{ _('Eliminar horario') }} {{ h.nombre }}">
+                {{ _('Eliminar') }}
+              </button>
+            </form>
+            {% endif %}
+
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+
+      {% if horarios %}
+      <tr>
+        <td colspan="6" class="px-4 py-2 text-sm text-gray-800 text-center">
+          {{ _('Total Horarios:') }} {{ horarios|length }}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="6" class="px-4 py-2 text-sm text-gray-800 text-center">
+          {{ _('No hay horarios disponibles.') }}
+        </td>
+      </tr>
+      {% endif %}
+
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+
+  // Función para manejar el estado de edición
+let estado = localStorage.getItem('estado');
+const nombrePorDefecto = "{{ _('Básico o por defecto') }}";
+const titulo = document.getElementById('titulo-horario');
+const nombreProyecto = "{{ project_name }}";
+
+
+const form = document.getElementById('form-horario');
+const bloqueIluminacion = document.getElementById('bloque-iluminacion-servicio');
+const iluminacion = document.getElementById('iluminacion_servicio');
+const mensaje = document.getElementById('iluminacion-warning');
+const iluminacionHoras = document.getElementById('iluminacion-servicio-horas');
+const inputNombre = document.getElementById('nombre_personalizado');
+const spanTexto = document.getElementById('texto-boton-actualizar');
+const nombreOculto = document.getElementById('nombre_oculto');
+const horaInicio = document.getElementById('hora_inicio');
+const horaFin = document.getElementById('hora_fin');
+const horaInicioIluminacion = document.getElementById('hora_inicio_iluminacion');
+const horaFinIluminacion = document.getElementById('hora_fin_iluminacion');
+const botonActualizar = document.getElementById('boton-actualizar');
+const botonFranja = document.getElementById('boton-añadir-franja');
+const botonnuevohorario = document.getElementById('boton-nuevo-horario');
+const thAcciones = document.getElementById('columna-acciones');
+const acciones = document.querySelectorAll('.acciones-franja');
+
+
+
+
+
+uid = "{{ uid }}";
+pid = "{{ pid }}";
+
+
+if (uid) localStorage.setItem('uid', uid);
+if (pid) localStorage.setItem('pid', pid);
+
+
+  // Mostrar u ocultar el botón "Nuevo Horario" según el estado
+  
+  
+
+
+
+
+
+
+
+window.añadir_horario = function () {
+  localStorage.setItem('estado', 'añadiendo_horario');
+  estado = 'añadiendo_horario';
+
+  // Reactivar campos
+ 
+  if (inputNombre) {
+    inputNombre.value = '';
+    inputNombre.removeAttribute('readonly');
+  }
+
+  ['hora_inicio', 'hora_fin'].forEach(id => {
+    const campo = document.getElementById(id);
+    if (campo) {
+      campo.removeAttribute('disabled');
+    }
+  });
+
+  
+  if (iluminacion) {
+    iluminacion.removeAttribute('disabled');
+    iluminacion.classList.remove('hidden'); //
+      }
+  
+}
+
+
+if (!estado) {
+  localStorage.setItem('estado', 'añadiendo_horario');
+  estado = 'añadiendo_horario';
+  añadir_horario();
+}
+
+window.setEditando = function (element, nombre) {
+  localStorage.setItem('estado', 'editando');
+  estado = 'editando';
+
+ 
+
+  if (nombre === 'default' && inputNombre) {
+    inputNombre.value = nombrePorDefecto;
+  }
+}
+
+window.mostrarHorariosVisualizando = function (elemento) {
+  localStorage.setItem('estado', 'visualizando');
+  estado = 'visualizando';
+
+  window.location.href = elemento.href;
+}
+
+window.añadir_franja = function (elemento) {
+  
+  localStorage.setItem('estado', 'añadiendo_franja');
+  estado = 'añadiendo_franja';
+
+  // ✅ Usa el formulario padre para obtener la acción
+  const form = elemento.closest('form');
+  if (form && form.action) {
+    window.location.href = form.action;
+  } else {
+    console.error("{{ _('No se pudo encontrar la acción del formulario.') }}");
+  }
+}
+
+const HORA_CAMBIO_CICLO = "04:00:00";
+
+function convertirASegundos(horaStr) {
+  const [h, m, s] = horaStr.split(":").map(Number);
+  const [hc, mc, sc] = HORA_CAMBIO_CICLO.split(":").map(Number);
+
+  let segundos = h * 3600 + m * 60 + s;
+
+  // Si la hora es anterior al cambio de ciclo, se considera del "día siguiente"
+  if (h < hc) {
+    segundos += 24 * 3600;
+  }
+
+  return segundos;
+}
+
+function compararHoras(hora1, hora2) {
+  // hora1 y hora2 en formato "HH:MM:SS"
+  return convertirASegundos(hora1) > convertirASegundos(hora2);
+}
+
+function haySolapamiento(nuevaInicio, nuevaFin, franjas) {
+  const nIniSeg = convertirASegundos(nuevaInicio + ":00");
+  const nFinSeg = convertirASegundos(nuevaFin + ":00");
+
+  for (let franja of franjas) {
+    const eIni = convertirASegundos(franja.hora_inicio_iluminacion + ":00");
+    const eFin = convertirASegundos(franja.hora_fin_iluminacion + ":00");
+
+    const noSolapa = nFinSeg <= eIni || nIniSeg >= eFin;
+
+    if (!noSolapa) {
+      return true; // hay solapamiento
+    }
+  }
+
+  return false; // no hay solapamiento
+}
+
+
+
+
+
+
+
+function horaAFecha(hora) {
+  const [h, m] = hora.split(":").map(Number);
+  return new Date(0, 0, 0, h, m);
+}
+
+async function redirigirConHoras(idHorario) {
+ 
+
+  if (iluminacion.checked === true) {
+
+    if (!horaInicioIluminacion || !horaFinIluminacion) {
+      await Swal.fire({
+        icon: 'warning',
+        title: "{{ _('Campos incompletos')| escapejs }}",
+        text: "{{ _('Por favor completa ambas horas de iluminación servicio.')| escapejs }}",
+      });
+      return false;
+    }
+
+    const franjasRaw = document.querySelector('[name="datos_franjas_servicio"]').value;
+    let franjas = [];
+
+    try {
+      franjas = JSON.parse(franjasRaw);
+    } catch (err) {
+      console.warn("{{ _('Error al parsear franjas:') }}", err);
+    }
+
+    if (!compararHoras(horaFinIluminacion.value + ":00", horaInicioIluminacion.value + ":00")) {
+      await Swal.fire({
+        icon: 'warning',
+        title: "{{ _('Horas inválidas')| escapejs }}",
+        text: "{{ _('La hora fin debe estar después de la hora inicio de iluminación de servicio.')| escapejs }}",
+      });
+      return false;
+    }
+
+    const idFranjaActual = parseInt(document.getElementById('id_franja')?.value);
+
+    if (isNaN(idFranjaActual) && franjas === null) {
+      return true;
+    }
+
+    const franjasSinActual = isNaN(idFranjaActual)
+      ? franjas
+      : franjas.filter(f => f.id_franja !== idFranjaActual);
+
+    
+    if (franjasSinActual.length > 0 && haySolapamiento(horaInicioIluminacion.value, horaFinIluminacion.value, franjasSinActual)) {
+      await Swal.fire({
+        icon: 'warning',
+        title: "{{ _('Solapamiento detectado')| escapejs }}",
+        text: "{{ _('No puede haber solapamiento entre franjas horarias de iluminación de servicio.')| escapejs }}",
+      });
+      return false;
+    }
+
+    if (localStorage.getItem('estado') === 'añadiendo_franja') {
+      const url = `/añadir_franja_servicio/${idHorario}?hora_inicio=${encodeURIComponent(horaInicioIluminacion.value)}&hora_fin=${encodeURIComponent(horaFinIluminacion.value)}`;
+      window.location.href = url;
+    }
+
+    return true;
+  }
+
+  return true;
+}
+
+
+
+  
+
+document.addEventListener('DOMContentLoaded', function () {
+  // Oculta mensajes flash después de 5 segundos
+  document.querySelectorAll('.flash-message').forEach(function (message) {
+    setTimeout(function () {
+      message.classList.add('transition-opacity', 'duration-500', 'opacity-0');
+      setTimeout(() => message.remove(), 500);
+    }, 5000);
+  });
+
+
+  
+  const enlaceNuevo = botonnuevohorario?.querySelector('a');
+
+  if (enlaceNuevo) {
+    enlaceNuevo.addEventListener('click', function (e) {
+      e.preventDefault(); // 🔴 Previene la redirección automática
+      añadir_horario();   // ✅ Ejecuta la función
+      const destino = this.href;
+
+      setTimeout(() => {
+        window.location.href = destino; // 🔄 Redirige después
+      }, 300);
+    });
+  }
+
+  window.editarFranja = function (element) {
+    localStorage.setItem('estado', 'editando_franja');
+    estado = localStorage.getItem('estado');
+    
+
+    if (titulo) {
+      titulo.textContent = `{{ _('Editar Franja Iluminación Servicio:')| escapejs }} ${nombreProyecto}`;
+    }
+
+    // Obtener valores del botón
+    const idFranja = element.dataset.id;
+    const horaInicio = element.dataset.horaInicio;
+    const horaFin = element.dataset.horaFin;
+
+    // Mostrar contenedor
+    
+    if (bloqueIluminacion) bloqueIluminacion.classList.remove('hidden');
+    if (iluminacionHoras) iluminacionHoras.classList.remove('hidden');
+
+    // Asignar horas
+    horaInicioIluminacion.value = horaInicio;
+    horaFinIluminacion.value = horaFin;
+
+    // Campo oculto con ID de franja
+    let inputHidden = document.getElementById('id_franja_editar');
+    if (!inputHidden) {
+      inputHidden = document.createElement('input');
+      inputHidden.type = 'hidden';
+      inputHidden.name = 'id_franja';
+      inputHidden.id = 'id_franja';
+      document.getElementById('form-horario').appendChild(inputHidden);
+    }
+    inputHidden.value = idFranja;
+    
+    if (botonActualizar) botonActualizar.classList.remove('hidden');
+    if (botonnuevohorario) botonnuevohorario.classList.add('hidden');
+    // Cambiar texto del botón
+    //spanTexto = document.getElementById('texto-boton-actualizar');
+    
+    if (spanTexto) {
+    
+      spanTexto.textContent = "{{ _('Actualizar Franja')| escapejs }}";
+    }
+
+    // Desactivar campos
+    
+    if (inputNombre) inputNombre.setAttribute('readonly', true);
+    
+  ;
+
+    ['hora_inicio', 'hora_fin'].forEach(id => {
+      const campo = document.getElementById(id);
+      if (campo) campo.setAttribute('disabled', true);
+    });
+
+    
+    if (iluminacion) iluminacion.setAttribute('disabled', true);
+
+    // Cambiar método y acción
+ 
+    if (form) {
+    
+
+      form.method = 'GET';
+      form.action = `/editar_franja_servicio/${idFranja}`;
+    }
+  };
+
+
+
+  
+
+  
+
+
+  if (estado === 'editando') {
+    
+    const idHorario = '{{ horario.id_horario if horario else "" }}';
+    titulo.textContent = `{{ _('Editar Horario Club:')| escapejs }} ${nombreProyecto}`;
+
+    if (inputNombre) {
+      inputNombre.addEventListener('input', function () {
+        if (inputNombre.value.trim() !== "") {
+          botonnuevohorario?.classList.remove('hidden');
+          botonnuevohorario?.classList.add('flex');
+        }
+      });
+
+      if (inputNombre.value === 'default') {
+        inputNombre.value = nombrePorDefecto;
+        inputNombre.setAttribute('readonly', true);
+        inputNombre.classList.add('bg-gray-100', 'cursor-not-allowed');
+      } else {
+        inputNombre.removeAttribute('readonly');
+      }
+    }
+
+    if (bloqueIluminacion) bloqueIluminacion.classList.remove('hidden');
+    if (iluminacionHoras) iluminacionHoras.classList.add('hidden');
+    if (mensaje) mensaje.classList.add('hidden');
+
+    if (iluminacion) {
+      iluminacion.classList.remove('hidden');
+      iluminacion.addEventListener('change', () => {
+        if (iluminacionHoras) {
+          iluminacionHoras.classList.toggle('hidden', !iluminacion.checked);
+        }
+      });
+    }
+
+    if (spanTexto) {
+      spanTexto.textContent = "{{ _('Actualizar Horario')| escapejs }}";
+    }
+
+    if (idHorario && idHorario.trim() !== '') {
+      form.action = `/editar_horario/${idHorario}`;
+      form.method = 'POST';
+    }
+  }
+
+  if (estado === 'añadiendo_horario') {
+
+    titulo.textContent = `{{ _('Agregar Horario Club:')| escapejs }} ${nombreProyecto}`;
+
+    if (inputNombre) {
+      inputNombre.addEventListener('input', function () {
+        if (inputNombre.value.trim() !== "") {
+          botonnuevohorario?.classList.remove('hidden');
+          botonnuevohorario?.classList.add('flex');
+        }
+      });
+
+      if (nombreOculto?.value.trim().toLowerCase() === 'default') {
+        inputNombre.value = nombrePorDefecto;
+        inputNombre.setAttribute('readonly', true);
+        inputNombre.classList.add('bg-gray-100', 'cursor-not-allowed');
+      } else {
+        inputNombre.value = '';
+        inputNombre.removeAttribute('readonly');
+      }
+    }
+
+    if (horaInicio) {
+      horaInicio.parentElement.classList.remove('hidden');
+      horaInicio.value = '';
+    }
+
+    if (horaFin) {
+      horaFin.parentElement.classList.remove('hidden');
+      horaFin.value = '';
+    }
+
+    if (bloqueIluminacion) bloqueIluminacion.classList.remove('hidden');
+
+    if (iluminacion) {
+      iluminacion.classList.remove('hidden');
+      iluminacion.parentElement.parentElement.classList.remove('hidden');
+      iluminacion.checked = false;
+
+    if (iluminacionHoras) iluminacionHoras.classList.add('hidden');
+
+      iluminacion.addEventListener('change', () => {
+        if (iluminacionHoras) {
+          iluminacionHoras.classList.toggle('hidden', !iluminacion.checked);
+        }
+      });
+    }
+
+    if (horaInicioIluminacion) horaInicioIluminacion.value = '';
+    if (horaFinIluminacion) horaFinIluminacion.value = '';
+
+    if (botonActualizar) botonActualizar.classList.remove('hidden');
+    if (botonFranja) botonFranja.classList.add('hidden');
+
+    //const spanTexto = document.getElementById('texto-boton-actualizar');
+    if (spanTexto) {
+      spanTexto.textContent = "{{ _('Guardar Horario')| escapejs }}";
+    }
+
+    form.action = `{{ url_for('crear_horario', project_name=project_name) }}`;
+    form.method = 'POST';
+  }
+
+
+
+    
+ 
+  if (estado === 'añadiendo_franja') {
+    
+
+
+    titulo.textContent = `{{ _('Añadir Iluminación Servicio:')| escapejs }} ${nombreProyecto}`;
+
+    [iluminacionHoras, botonnuevohorario].forEach(el => {
+      if (el) el.classList.remove('hidden');
+    });
+
+    if (botonFranja) botonFranja.classList.remove('hidden');
+    if (bloqueIluminacion) bloqueIluminacion.style.display = 'block';
+
+    
+
+
+    if (inputNombre.value === 'default') {
+        inputNombre.value = nombrePorDefecto;
+        inputNombre.classList.add('bg-gray-100', 'cursor-not-allowed');
+        inputNombre.setAttribute('readonly', true);
+      }
+
+
+
+    ['hora_inicio', 'hora_fin'].forEach(id => {
+      const campo = document.getElementById(id);
+      if (campo) campo.setAttribute('disabled', true);
+    });
+
+    if (iluminacion) iluminacion.setAttribute('disabled', true);
+    if (botonActualizar) botonActualizar.classList.add('hidden');
+    if (thAcciones) thAcciones.classList.add('hidden');
+    acciones.forEach(el => el.classList.add('hidden'));
+  }
+
+  if (estado === 'visualizando') {
+    
+
+    if (titulo) titulo.textContent = `{{ _('Horarios Club:')| escapejs }} ${nombreProyecto}`;
+
+    
+    if (inputNombre.value === 'default') {
+        inputNombre.value = nombrePorDefecto;
+        inputNombre.classList.add('bg-gray-100', 'cursor-not-allowed');
+        inputNombre.setAttribute('readonly', true);
+      }
+
+    if (bloqueIluminacion) bloqueIluminacion.style.display = 'block';
+    if (iluminacionHoras) iluminacionHoras.classList.remove('hidden');
+    if (botonnuevoHorario) botonnuevoHorario.classList.remove('hidden');
+    if (iluminacionHoras) iluminacionHoras.classList.add('hidden'); // ⚠️ Verifica lógica
+
+    
+    ['hora_inicio', 'hora_fin'].forEach(id => {
+      const campo = document.getElementById(id);
+      if (campo) campo.setAttribute('disabled', true);
+    });
+    if (iluminacion) iluminacion.setAttribute('disabled', true);
+    if (botonActualizar) botonActualizar.classList.add('hidden');
+    if (thAcciones) thAcciones.classList.add('hidden');
+    acciones.forEach(el => el.classList.add('hidden'));
+  }
+
+  if (estado === 'editando_franja') {
+
+   
+   
+    const idFranja = document.getElementById('id_franja');
+
+    titulo.textContent = `{{ _('Editar Franja Iluminación Servicio:')| escapejs }} ${nombreProyecto}`;
+
+    if (inputNombre.value === 'default') {
+        inputNombre.value = nombrePorDefecto;
+        inputNombre.classList.add('bg-gray-100', 'cursor-not-allowed');
+        inputNombre.setAttribute('readonly', true);
+      }
+    if (botonnuevohorario) botonnuevohorario.classList.remove('hidden');
+    if (iluminacionHoras) iluminacionHoras.classList.add('hidden');
+
+  
+
+    ['hora_inicio', 'hora_fin'].forEach(id => {
+      const campo = document.getElementById(id);
+      if (campo) campo.setAttribute('disabled', true);
+    });
+
+    if (iluminacion) iluminacion.setAttribute('disabled', true);
+    if (botonActualizar) botonActualizar.classList.add('hidden');
+    if (spanTexto) spanTexto.textContent = "{{ _('Actualizar Franja')| escapejs }}";
+
+    if (form && idFranja?.value ) {
+      form.action = `/editar_franja_servicio/${idFranja?.value}`;
+      form.method = 'GET';
+    }
+  }
+
+ 
+  if (form) {
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      estado = localStorage.getItem('estado');
+      const idHorario = form.dataset.id || "{{ horario.id_horario }}";
+      
+
+      const franjasRaw = document.querySelector('[name="datos_franjas_servicio"]').value;
+      let franjas = [];
+      try {
+        franjas = JSON.parse(franjasRaw);
+      } catch (err) {
+        console.warn("{{ _('Error al parsear franjas') }}", err);
+      }
+
+      if (
+        estado === 'añadiendo_franja' ||
+        estado === 'editando_franja' ||
+        ((estado === 'añadiendo_horario' || (estado === 'editando' && franjas === null)) &&
+        iluminacion.checked)
+      ) {
+      
+        try {
+          const valido = await redirigirConHoras(idHorario);
+          if (valido) {
+            form.submit();
+          } else {
+            return;
+          }
+        } catch (err) {
+          console.error("{{ _('Error en redirigirConHoras:') }}", err);
+        }
+        return;
+      }
+
+      if (!compararHoras(horaFin.value + ":00", horaInicio.value + ":00")) {
+       
+        await Swal.fire({
+          icon: 'warning',
+          title: "{{ _('Horas inválidas')| escapejs }}",
+          text: "{{ _('La hora fin debe estar después de la hora inicio (según el ciclo horario).')| escapejs }}",
+          confirmButtonColor: '#3085d6'
+        });
+        return;
+      }
+
+      if (estado === 'añadiendo_horario') {
+     
+       
+        if (iluminacion.checked) {
+          if (!horaInicioIluminacion.value || !horaFinIluminacion.value) {
+            await Swal.fire({
+              icon: 'warning',
+              title: "{{ _('Campos incompletos')| escapejs }}",
+              text: "{{ _('Completa la hora de inicio y fin de la iluminación de servicio.')| escapejs }}",
+              confirmButtonColor: '#3085d6'
+            });
+            return;
+          }
+        }
+      }
+      if (!camposCompletos()) {
+      e.preventDefault();
+      if (mensaje) {
+        mensaje.classList.remove('hidden');
+        setTimeout(() => mensaje.classList.add('hidden'), 4000);
+        }
+      return false;
+      }
+
+      form.submit();
+    });
+  } else {
+    console.error("{{ _('form-horario no encontrado en el DOM') }}");
+  }
+
+  
+    // Manejo de botones de eliminación de horarios
+  document.querySelectorAll('.btn-eliminar').forEach(function (boton) {
+    boton.addEventListener('click', function (event) {
+      event.preventDefault();
+
+      const idHorario = this.getAttribute('data-id');
+      const form = document.getElementById(`form-eliminar-${idHorario}`);
+      const row = this.closest('tr');
+      const nombre = row.querySelector('td').textContent.trim();
+      const nombreNormalizado = nombre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+      if (nombreNormalizado === 'default') {
+        Swal.fire({
+          icon: 'error',
+          title: "{{ _('No permitido')| escapejs }}",
+          text: "{{ _('No se puede eliminar el horario \'Básico o por defecto\'.')| escapejs }}",
+          confirmButtonColor: '#3085d6'
+        });
+        return;
+      }
+
+      Swal.fire({
+        title: "{{ _('¿Estás seguro?')| escapejs }}",
+        text: "{{ _('Esta acción no se puede deshacer.')| escapejs }}",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: "{{ _('Sí, eliminar')| escapejs }}",
+        cancelButtonText: "{{ _('Cancelar')| escapejs }}"
+      }).then((result) => {
+        if (result.isConfirmed && form) {
+          form.submit();
+        }
+      });
+    });
+  });
+
+  // Manejo de eliminación de franjas
+  document.querySelectorAll('.btn-eliminar-franja').forEach(function (boton) {
+    boton.addEventListener('click', function () {
+      const id = this.getAttribute('data-id');
+      const form = document.getElementById(`form-eliminar-franja-${id}`);
+
+      Swal.fire({
+        title: "{{ _('¿Eliminar franja?')| escapejs }}",
+        text: "{{ _('Esta franja de iluminación será eliminada permanentemente.')| escapejs }}",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: "{{ _('Sí, eliminar')| escapejs }}",
+        cancelButtonText: "{{ _('Cancelar')| escapejs }}"
+      }).then((result) => {
+        if (result.isConfirmed && form) {
+          form.submit();
+        }
+      });
+    });
+  });
+ 
+  
+
+ 
+
+  iluminacion.addEventListener('change', () => {
+    const estado = localStorage.getItem('estado');
+    const input = document.querySelector('[name="datos_franjas_servicio"]');
+    const franjas = input ? JSON.parse(input.value || '[]') : [];
+
+    if (iluminacion.checked && estado !== 'editando') {
+      iluminacionHoras.classList.remove('hidden');
+      if (franjas.length > 0) {
+        horaInicioIluminacion.value = franjas[0].hora_inicio_iluminacion || '';
+        horaFinIluminacion.value = franjas[0].hora_fin_iluminacion || '';
+      }
+    } else if (iluminacion.checked && estado === 'editando') {
+      if (!franjas || franjas.length === 0) {
+        iluminacionHoras.classList.remove('hidden');
+        horaInicioIluminacion.value = '';
+        horaFinIluminacion.value = '';
+      }
+    } else {
+      iluminacionHoras.classList.add('hidden');
+      horaInicioIluminacion.value = '';
+      horaFinIluminacion.value = '';
+    }
+    
+  });
+
+  
+
+
+  // Envío y renderizado de HTML
+  async function enviarYRenderizarHTML() {
+    
+    const uid = localStorage.getItem('uid');
+    const pid = localStorage.getItem('pid');
+
+    const data = { uid, pid, };
+    const ruta = '/load_data';
+
+   
+
+    try {
+      const response = await fetch(ruta, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials : 'include',
+        body: JSON.stringify(data)
+      });
+
+      if (!response.ok) {
+        throw new Error("{{ _('Error en la respuesta del servidor.') }}");
+      }
+
+      const html = await response.text();
+      document.open();
+      document.write(html);
+      document.close();
+
+    } catch (error) {
+      console.error("{{ _('Error al enviar datos:') }}", error);
+      Swal.fire({
+        icon: 'error',
+        title: "{{ _('Error')| escapejs }}",
+        text: "{{ _('No se pudo cargar la página. Inténtalo de nuevo más tarde.')| escapejs }}",
+        confirmButtonColor: '#3085d6'
+      });
+    }
+  }
+
+  const btnSalir = document.getElementById('btn-salir');
+  if (btnSalir) {
+    btnSalir.addEventListener('click', function (e) {
+      e.preventDefault();
+      localStorage.removeItem('estado');
+      enviarYRenderizarHTML();
+    });
+  }
+
+  function camposCompletos() {
+    return inputNombre.value.trim() !== '' && horaInicio.value !== '' && horaFin.value !== '';
+  }
+
+  function toggleHoras(e) {
+    const mostrar = iluminacion.checked;
+    iluminacion.classList.toggle('hidden', !mostrar);
+    horaInicioIluminacion.required = mostrar;
+    horaFinIluminacion.required = mostrar;
+  }
+
+  
+
+  
+ 
+
+ 
+
+
+
+
+});
+
+
+</script>
+<!-- Bloque oculto solo para extracción -->
+<div style="display: none">
+  {% trans %}Básico o por defecto{% endtrans %}
+  {% trans %}Campos incompletos{% endtrans %}
+  {% trans %}Por favor completa ambas horas de iluminación servicio.{% endtrans %}
+  {% trans %}Horas inválidas{% endtrans %}
+  {% trans %}La hora fin debe estar después de la hora inicio de iluminación de servicio.{% endtrans %}
+  {% trans %}Solapamiento detectado{% endtrans %}
+  {% trans %}No puede haber solapamiento entre franjas horarias de iluminación de servicio.{% endtrans %}
+  {% trans %}Error al parsear franjas:{% endtrans %}
+  {% trans %}Editar Franja Iluminación Servicio:{% endtrans %}
+  {% trans %}Actualizar Franja{% endtrans %}
+  {% trans %}Editar Horario Club:{% endtrans %}
+  {% trans %}Actualizar Horario{% endtrans %}
+  {% trans %}Agregar Horario Club:{% endtrans %}
+  {% trans %}Añadir Iluminación Servicio:{% endtrans %}
+  {% trans %}Editar Franja Iluminación Servicio:{% endtrans %}
+  {% trans %}Actualizar Franja{% endtrans %}
+  {% trans %}Horarios Club:{% endtrans %}
+  {% trans %}Horas inválidas{% endtrans %}
+  {% trans %}La hora fin debe estar después de la hora inicio (según el ciclo horario).{% endtrans %}
+  {% trans %}Campos incompletos{% endtrans %}
+  {% trans %}Completa la hora de inicio y fin de la iluminación de servicio.{% endtrans %}
+  {% trans %}Error al parsear franjas{% endtrans %}
+  {% trans %}Error en redirigirConHoras:{% endtrans %}
+  {% trans %}form-horario no encontrado en el DOM{% endtrans %}
+  {% trans %}No permitido{% endtrans %}
+  {% trans %}No se puede eliminar el horario 'Básico o por defecto'.{% endtrans %}
+  {% trans %}¿Estás seguro?{% endtrans %}
+  {% trans %}Esta acción no se puede deshacer.{% endtrans %}
+  {% trans %}Sí, eliminar{% endtrans %}
+  {% trans %}Cancelar{% endtrans %}
+  {% trans %}¿Eliminar franja?{% endtrans %}
+  {% trans %}Esta franja de iluminación será eliminada permanentemente.{% endtrans %}
+  {% trans %}Error al enviar datos:{% endtrans %}
+  {% trans %}Error en la respuesta del servidor.{% endtrans %}
+  {% trans %}No se pudo cargar la página. Inténtalo de nuevo más tarde.{% endtrans %}
+
+</div>
+
+
+{% endblock %}
+
+

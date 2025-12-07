@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Procesando...</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      caret-color: transparent;
+    }
+  </style>
+
+</head>
+<body class="flex items-center justify-center h-screen bg-gray-100">
+  <div class="text-center">
+    <h2 class="text-3xl font-semibold text-blue-600 mb-4 animate-pulse">
+  ⏳ {{ _('Recopilando información de las Pistas...') }}
+    </h2>
+    <p class="text-gray-700">{{ _('Esto puede tardar unos segundos, por favor espera.') }}</p>
+  </div>
+
+  <script>
+    async function procesarDatos() {
+      
+      
+     
+      const ruta_login = "{{ ruta_login }}";
+
+
+      
+      const uid = "{{ uid }}";
+      const pid = "{{ pid }}";
+
+      
+     
+      
+  
+      if (!ruta_login) {
+        console.error('No se encontró ruta_login en localStorage');
+        return;
+      }
+  
+      const data = { uid, pid };
+
+      window.blur();
+
+     
+  
+      try {
+        const response = await fetch(ruta_login, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+               },
+          credentials: 'include',
+          body: JSON.stringify(data)
+        });
+  
+        if (!response.ok) {
+          const result = await response.json();
+          throw new Error(result.msg || 'Error en la respuesta del servidor.');
+        }
+  
+        const html = await response.text();
+
+        
+        document.open();
+        document.write(html);
+        document.close();
+  
+      } catch (error) {
+        handleLoginError(error);
+      }
+    }
+  
+    function handleLoginError(error) {
+      alert("Error: " + error.message);
+    }
+  
+    // Ejecutar cuando la página se haya cargado
+    document.addEventListener("DOMContentLoaded", procesarDatos);
+  </script>
+  
+</body>
+</html>
